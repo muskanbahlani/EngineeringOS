@@ -1,0 +1,16 @@
+Code Review and Release Rules
+
+Version 1 | 12 November 2026 | Written by: Tech Lead
+
+CODE REVIEW
+
+- Every pull request needs one approval from a person who did not write it.
+- Put the Jira task key in the pull request title, for example: PAY-4 Create payment API skeleton.
+- The author asks for a reviewer by name.
+
+RELEASE
+
+- All automatic tests must pass.
+- The end-to-end test must pass.
+- The reconciliation report must work in staging.
+- The Tech Lead gives the final approval.
