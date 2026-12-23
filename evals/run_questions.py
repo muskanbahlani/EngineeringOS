@@ -47,6 +47,21 @@ def check_ids(question: dict, result: dict) -> str:
     return "; ".join(problems)
 
 
+def check_document(question: dict, result: dict) -> str | None:
+    """Was the right document found, and is it the proof of a finding?"""
+    if "document" not in question or result["report"] is None:
+        return None
+    wanted = question["document"]
+    name = wanted["file"]
+    if "page" in wanted:
+        name += f", page {wanted['page']}"
+    ids = {e["evidence_id"] for e in result["evidence"] if e["record_id"] == name}
+    if not ids:
+        return f"{name} was not found"
+    used = {i for f in result["report"]["findings"] for i in f["evidence_ids"]}
+    return f"{name} was found" + (" and used" if ids & used else ", but not used")
+
+
 def to_text(question: dict, runs: list[dict]) -> str:
     """Put the true answer next to what the app said, so a person can score it."""
     lines = [f"## {question['id']}. {question['question']}", "", "**True answer**", ""]
@@ -63,6 +78,8 @@ def to_text(question: dict, runs: list[dict]) -> str:
             continue
         records = {e["evidence_id"]: e["record_id"] for e in run["evidence"]}
         lines += [report["answer"], ""]
+        if document := check_document(question, run):
+            lines += [f"- Document check: {document}"]
         for finding in report["findings"]:
             proof = ", ".join(records[i] for i in finding["evidence_ids"])
             lines.append(f"- ({finding['kind']}) {finding['claim']} [{proof}]")
@@ -94,9 +111,10 @@ def main() -> int:
             result = ask(expected["project"], question["question"])
             runs[question["id"]].append(result)
             failed += result["report"] is None
+            checks = [check_ids(question, result), check_document(question, result)]
             print(
                 f"Run {turn}, question {question['id']}: "
-                f"{check_ids(question, result)} ({result['seconds']} s)",
+                f"{'; '.join(filter(None, checks))} ({result['seconds']} s)",
                 flush=True,
             )
             # Save after every answer, so nothing is lost if something stops.

@@ -1,4 +1,5 @@
-"""Answers one question: read, count, ask the AI once, then check its answer."""
+"""Answers one question: read, count, search the documents, ask the AI once, then
+check its answer."""
 
 import logging
 import time
@@ -11,6 +12,7 @@ from app.connectors.http import SourceError
 from app.dashboard.service import Dashboard, build_dashboard
 from app.db.models import Project
 from app.investigations.ai import AiReply, ask_ai
+from app.investigations.document_search import find_passages
 from app.investigations.evidence import Evidence, collect_evidence
 from app.investigations.prompts import INSTRUCTIONS, AiReport, build_data
 from app.investigations.verify import Report, check_report, find_ids
@@ -47,8 +49,11 @@ def answer_question(
     project: Project, question: str, settings: Settings, result: Result
 ) -> None:
     dashboard = build_dashboard(project, settings)
-    result.evidence, notes = collect_evidence(dashboard)
+    found = find_passages(project, question, dashboard)
+    result.evidence, notes = collect_evidence(dashboard, found.passages)
     missing = find_missing_data(dashboard) + notes
+    if found.note:
+        missing.append(found.note)
     if not result.evidence:
         # Without evidence the AI could only guess, so do not ask it.
         raise SourceError(" ".join(["There is no data to read.", *missing]))
@@ -79,7 +84,7 @@ def answer_question(
     if result.report.removed:
         logger.warning("Removed %d AI sentences", len(result.report.removed))
     sections = (dashboard.tasks, dashboard.pull_requests, dashboard.commits)
-    is_partial = any(section.state == "failed" for section in sections)
+    is_partial = found.failed or any(s.state == "failed" for s in sections)
     result.status = "partial" if is_partial else "done"
 
 

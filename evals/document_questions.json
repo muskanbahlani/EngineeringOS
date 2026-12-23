@@ -1,0 +1,27 @@
+{
+  "about": "Tests only the document search, without the AI. The app must never read this file. A question counts as a hit if one of the listed places is in the 5 best results. A page is null if the file type has no pages.",
+  "project": "Payment Platform V2",
+  "questions": [
+    {"question": "When will the ledger schema be approved?", "found_in": [["03-ledger-schema-design.pdf", 3], ["09-meeting-notes-2026-12-04.md", null]]},
+    {"question": "Did Developer B cause the delay?", "found_in": [["10-meeting-notes-2026-12-14.md", null]]},
+    {"question": "Is the migration blocked by the staging database?", "found_in": [["04-database-migration-plan-v1.docx", null]]},
+    {"question": "Is the staging database ready now?", "found_in": [["05-database-migration-plan-v2.pdf", 1]]},
+    {"question": "What is the new launch date?", "found_in": [["11-meeting-notes-2026-12-21.md", null]]},
+    {"question": "What does the Data Lead need before saying yes to the tables?", "found_in": [["03-ledger-schema-design.pdf", 3]]},
+    {"question": "Who owns the rollback plan?", "found_in": [["05-database-migration-plan-v2.pdf", 2], ["11-meeting-notes-2026-12-21.md", null]]},
+    {"question": "When did we ask the UPI provider for test keys?", "found_in": [["07-upi-provider-notes.docx", null]]},
+    {"question": "Which company handles our UPI payments?", "found_in": [["07-upi-provider-notes.docx", null]]},
+    {"question": "Are partial refunds part of the project?", "found_in": [["01-project-plan.pdf", 1]]},
+    {"question": "Who is allowed to approve a pull request?", "found_in": [["08-review-and-release-rules.txt", null]]},
+    {"question": "What must be true before we can release?", "found_in": [["08-review-and-release-rules.txt", null]]},
+    {"question": "What happens if the same webhook message arrives twice?", "found_in": [["06-webhook-design.md", null]]},
+    {"question": "How do we stop a customer from being charged two times?", "found_in": [["02-architecture-overview.md", null]]},
+    {"question": "In which unit do we store money?", "found_in": [["03-ledger-schema-design.pdf", 2]]},
+    {"question": "Who works on refunds?", "found_in": [["01-project-plan.pdf", 2]]}
+  ],
+  "nothing_to_find": [
+    "How do I bake bread?",
+    "Who won the cricket match?",
+    "What is the weather in Paris?"
+  ]
+}

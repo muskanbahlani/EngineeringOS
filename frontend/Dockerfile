@@ -6,4 +6,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY *.py ./
 RUN useradd --create-home appuser
 USER appuser
-CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", "--browser.gatherUsageStats=false"]
+CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", "--server.maxUploadSize=10", "--browser.gatherUsageStats=false"]

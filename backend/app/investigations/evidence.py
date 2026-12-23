@@ -1,4 +1,4 @@
-"""Turns Jira and GitHub records into numbered evidence for the AI.
+"""Turns Jira, GitHub and document texts into numbered evidence for the AI.
 
 Each piece gets an ID such as E1. The AI must use these IDs as proof, and our own
 code can check them.
@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from app.connectors.models import Commit, Issue, PullRequest, Record
 from app.dashboard.service import Dashboard
+from app.documents.search import Passage
 
 # Limits, so that a very large project cannot make a very large bill.
 MAX_TASKS = 200
@@ -18,6 +19,16 @@ MAX_PULL_REQUESTS = 50
 MAX_DESCRIPTION = 1500
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
+# Keys that people paste into tasks and documents by mistake. This finds only the
+# common kinds.
+SECRET = re.compile(
+    r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"  # Amazon
+    r"|\bgh[pousr]_\w{30,}|\bgithub_pat_\w{30,}"  # GitHub
+    r"|\bAIza[\w-]{30,}"  # Google
+    r"|\bATATT[\w=-]{30,}"  # Jira
+    r"|\bsk[-_][\w-]{20,}|\bxox[abprs]-[\w-]{10,}"  # OpenAI, Stripe, Slack
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(?:-----END [A-Z ]*PRIVATE KEY-----)?"
+)
 
 
 class Evidence(BaseModel):
@@ -27,12 +38,14 @@ class Evidence(BaseModel):
     record_id: str
     title: str
     content: str
-    url: str
-    source_updated_at: datetime
+    url: str | None
+    source_updated_at: datetime | None
     fetched_at: datetime
 
 
-def collect_evidence(dashboard: Dashboard) -> tuple[list[Evidence], list[str]]:
+def collect_evidence(
+    dashboard: Dashboard, passages: list[Passage]
+) -> tuple[list[Evidence], list[str]]:
     """Return the evidence, and a note for everything that was left out."""
     notes = []
     # Unfinished tasks explain a delay better, so they come first.
@@ -66,13 +79,27 @@ def collect_evidence(dashboard: Dashboard) -> tuple[list[Evidence], list[str]]:
             source=record.source,
             record_type=record.record_type,
             record_id=record.record_id,
-            title=hide_emails(record.title),
-            content=hide_emails(content),
+            title=hide_private(record.title),
+            content=hide_private(content),
             url=record.url,
             source_updated_at=record.source_updated_at,
             fetched_at=record.fetched_at,
         )
         for number, (record, content) in enumerate(described, start=1)
+    ]
+    evidence += [
+        Evidence(
+            evidence_id=f"E{number}",
+            source="document",
+            record_type="passage",
+            record_id=name_passage(passage),
+            title=hide_private(passage.about),
+            content=hide_private(passage.text),
+            url=None,
+            source_updated_at=None,
+            fetched_at=dashboard.fetched_at,
+        )
+        for number, passage in enumerate(passages, start=len(evidence) + 1)
     ]
     return evidence, notes
 
@@ -113,5 +140,10 @@ def describe_commit(commit: Commit) -> str:
     return f"Merged code change from {commit.source_updated_at.date()}"
 
 
-def hide_emails(text: str) -> str:
-    return EMAIL.sub("[email hidden]", text)
+def name_passage(passage: Passage) -> str:
+    page = f", page {passage.page}" if passage.page else ""
+    return f"{passage.filename}{page}"
+
+
+def hide_private(text: str) -> str:
+    return EMAIL.sub("[email hidden]", SECRET.sub("[key hidden]", text))

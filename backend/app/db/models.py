@@ -6,6 +6,7 @@ If you change a table here, also create a migration (see the README).
 from datetime import datetime
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -18,6 +19,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from app.documents.embed import DIMENSIONS
 
 
 class Base(DeclarativeBase):
@@ -74,6 +77,60 @@ class ProjectMember(Base):
     role: Mapped[str] = mapped_column(String(20))
 
 
+class Document(Base):
+    """One uploaded file. We keep its text, in chunks, but not the file itself."""
+
+    __tablename__ = "documents"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('processing', 'ready', 'failed')", name="status_known"
+        ),
+        # The same file, or the same name, only once in a project.
+        UniqueConstraint("project_id", "file_hash"),
+        UniqueConstraint(
+            "project_id", "filename", name="uq_documents_project_id_filename"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE")
+    )
+    filename: Mapped[str] = mapped_column(String(200))
+    # A fingerprint of the file. Two equal files have the same one.
+    file_hash: Mapped[str] = mapped_column(String(64))
+    # The first lines, which often hold the name, version and date.
+    about: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), server_default="processing")
+    error: Mapped[str | None] = mapped_column(Text)
+    # The document stays when the user who added it is deleted.
+    uploaded_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class DocumentChunk(Base):
+    """A small piece of a document, and the numbers that stand for its meaning."""
+
+    __tablename__ = "document_chunks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+    # Also here, and not only in documents, so every search can filter by it.
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    page: Mapped[int | None]
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(Vector(DIMENSIONS))
+    embedding_model: Mapped[str] = mapped_column(String(100))
+
+
 class Investigation(Base):
     """One question and its answer."""
 
@@ -125,9 +182,10 @@ class InvestigationEvidence(Base):
     evidence_id: Mapped[str] = mapped_column(String(20))
     source: Mapped[str] = mapped_column(String(20))
     record_type: Mapped[str] = mapped_column(String(50))
-    record_id: Mapped[str] = mapped_column(String(100))
+    record_id: Mapped[str] = mapped_column(String(200))
     title: Mapped[str] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text)
-    url: Mapped[str] = mapped_column(Text)
-    source_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # A part of a document has no web page, and we do not know when it was written.
+    url: Mapped[str | None] = mapped_column(Text)
+    source_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

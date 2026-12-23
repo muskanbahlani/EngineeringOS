@@ -1,7 +1,9 @@
 """Shared test setup. Tests use their own database, never your real one."""
 
+import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 import httpx
@@ -116,6 +118,15 @@ def login(client):
 
 DATA = Path(__file__).parent / "data"
 AI_PATH = "/v1beta/models/test-model:generateContent"
+EMBEDDINGS_PATH = "/v1/embeddings"
+
+
+def fake_embedding(text: str) -> list[float]:
+    """Texts that share words get similar numbers. The real model knows meaning."""
+    vector = [0.0] * 768
+    for word in re.findall(r"\w+", text.split(":", 2)[-1].lower()):
+        vector[int(hashlib.md5(word.encode()).hexdigest(), 16) % 768] += 1
+    return vector
 
 
 class Outside:
@@ -141,7 +152,17 @@ class Outside:
             f"{repo}/pulls/4/reviews": httpx.Response(200, json=[]),
             f"{repo}/pulls/6/reviews": httpx.Response(200, json=[]),
             f"{repo}/commits": httpx.Response(200, json=commits),
+            EMBEDDINGS_PATH: self.embed,
         }
+
+    def embed(self, request: httpx.Request) -> httpx.Response:
+        texts = json.loads(request.content)["input"]
+        data = [
+            {"index": number, "embedding": fake_embedding(text)}
+            for number, text in enumerate(texts)
+        ]
+        # The order is mixed on purpose. The app must look at "index".
+        return httpx.Response(200, json={"data": data[::-1]})
 
     def ai_says(self, *replies: object) -> None:
         """Give the AI one reply for each call. A reply is text, or data that

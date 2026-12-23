@@ -1,4 +1,5 @@
-"""Draws one AI report. Every link comes from the evidence, never from the AI."""
+"""Draws one AI report. Every link and every quoted text comes from the evidence,
+never from the AI."""
 
 from datetime import datetime
 
@@ -8,7 +9,6 @@ KINDS = {
     "fact": ("Written in a source", "blue"),
     "inference": ("Worked out by the AI", "orange"),
 }
-SOURCES = {"jira": "Jira", "github": "GitHub"}
 
 
 def render_report(data: dict) -> None:
@@ -25,7 +25,7 @@ def render_report(data: dict) -> None:
     st.text(report["answer"])
 
     st.subheader("Findings")
-    st.caption("Open the links to check each finding.")
+    st.caption("Open the proof under each finding to check it.")
     if not report["findings"]:
         st.text("There are no findings with proof.")
     for number, finding in enumerate(report["findings"]):
@@ -53,8 +53,8 @@ def render_report(data: dict) -> None:
 
     show_evidence(data["evidence"])
     st.caption(
-        "An AI wrote this report, and it can be wrong. It read Jira and GitHub, but "
-        "not your documents yet."
+        "An AI wrote this report, and it can be wrong. It read Jira, GitHub and "
+        "the parts of your documents that fit the question best."
     )
     st.caption(
         f"Model: {data['model']}. Time: {data['seconds']:.0f} seconds. "
@@ -74,7 +74,15 @@ def show_proof(evidence_ids: list[str], evidence: dict, key: str) -> None:
     with st.container(horizontal=True, key=key):
         for evidence_id in dict.fromkeys(evidence_ids):  # removes repeats
             item = evidence[evidence_id]
-            st.link_button(proof_name(item), item["url"])
+            if item["url"]:
+                st.link_button(proof_name(item), item["url"])
+            else:
+                # A document has no web page, so show the part that the AI read.
+                with st.popover(proof_name(item)):
+                    st.caption("The document starts with:")
+                    st.text(item["title"])
+                    st.caption("The part that the AI read:")
+                    st.text(item["content"])
 
 
 def proof_name(item: dict) -> str:
@@ -94,9 +102,8 @@ def show_evidence(evidence: list[dict]) -> None:
                 "Link": item["url"],
                 "Name": item["title"],
                 "What it said": item["content"],
-                "Last changed": datetime.fromisoformat(
-                    item["source_updated_at"]
-                ).date(),
+                "Last changed": item["source_updated_at"]
+                and datetime.fromisoformat(item["source_updated_at"]).date(),
             }
             for item in evidence
         ]
