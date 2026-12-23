@@ -116,7 +116,7 @@ To ask the AI all 10 questions, 3 times each:
 python evals/run_questions.py
 ```
 
-The first scores are in `evals/results/phase-3-baseline.md`.
+The scores are in `evals/results/`: `phase-3-baseline.md` without documents, and `phase-4-documents.md` with them.
 
 The command writes the answers next to the true answers in `evals/results/latest.md`. Python checks the lists of tasks. Read and score the rest yourself.
 

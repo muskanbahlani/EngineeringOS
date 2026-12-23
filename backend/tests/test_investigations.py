@@ -224,7 +224,7 @@ def test_blocked_reply_is_a_clean_error(ask, outside):
         (400, "Check GEMINI_API_KEY", 1),
         (404, "Check GEMINI_MODEL", 1),
         (429, "limit is used up", 1),  # asking again would use up even more
-        (503, "Gemini has a problem", 3),
+        (503, "Gemini has a problem", 5),
     ],
 )
 def test_ai_errors_are_clear(ask, outside, code, message, calls):
