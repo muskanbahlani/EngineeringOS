@@ -30,6 +30,11 @@ services:
     environment:
       <<: *backend-settings
       SECRET_KEY: ${SECRET_KEY:-}
+      JIRA_SITE: ${JIRA_SITE:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      TIME_ZONE: ${TIME_ZONE:-Asia/Kolkata}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

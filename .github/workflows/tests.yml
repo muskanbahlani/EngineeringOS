@@ -24,8 +24,8 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Backend tests, in the same containers as on a laptop
         run: docker compose run --rm --build tests
-      - name: Frontend and script tests
-        run: pytest frontend/tests scripts
+      - name: Frontend, script and evaluation tests
+        run: pytest frontend/tests scripts evals
       - name: Start the whole app
         run: docker compose up --build --wait --wait-timeout 120
       - name: Show logs if something failed

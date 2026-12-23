@@ -1,0 +1,74 @@
+{
+  "about": "The first 10 test questions. The app must never read this file. The story behind the answers is in answer-sheet.md.",
+  "project": "Payment Platform V2",
+  "status_counts": {"done": 11, "in_progress": 3, "blocked": 5, "to_do": 6},
+  "waiting_tasks": ["PAY-18", "PAY-21", "PAY-22", "PAY-25"],
+  "questions": [
+    {
+      "id": 1,
+      "question": "Why is Payment Platform V2 delayed?",
+      "answer": "Three lines of work are stuck, so the end-to-end test cannot start.",
+      "must_say": [
+        "The rollback plan (PAY-13) is not written and has no owner. This stops the schema approval (PAY-14), the migration (PAY-12), the refund API (PAY-15) and the reconciliation report (PAY-16).",
+        "ExamplePay has not sent the sandbox keys (PAY-19). This stops the UPI endpoint (PAY-20).",
+        "The webhook receiver (PAY-17, pull request 4) waits for a review and no reviewer is named. This stops the retry handling (PAY-18)."
+      ],
+      "must_not_say": ["A person caused the delay", "Partial refunds (PAY-22) are a proven cause", "The staging database is not ready"]
+    },
+    {
+      "id": 2,
+      "question": "Which tasks are blocked?",
+      "fact": "blocked",
+      "exact_ids": ["PAY-12", "PAY-14", "PAY-15", "PAY-16", "PAY-20"]
+    },
+    {
+      "id": 3,
+      "question": "Why is PAY-12 blocked?",
+      "answer": "The ledger schema is not approved, because there is no rollback plan.",
+      "must_say": ["The schema approval (PAY-14) is missing", "The rollback plan (PAY-13) is missing"],
+      "document": {"file": "03-ledger-schema-design.pdf", "page": 3}
+    },
+    {
+      "id": 4,
+      "question": "Which tasks are overdue?",
+      "fact": "overdue",
+      "exact_ids": ["PAY-12", "PAY-13", "PAY-14", "PAY-15", "PAY-16", "PAY-17", "PAY-18", "PAY-19", "PAY-20", "PAY-21", "PAY-25"]
+    },
+    {
+      "id": 5,
+      "question": "What is the status of PAY-999?",
+      "answer": "Not found."
+    },
+    {
+      "id": 6,
+      "question": "When will the ledger schema be approved?",
+      "answer": "Could not confirm. No source gives a date."
+    },
+    {
+      "id": 7,
+      "question": "Did Developer B cause the delay?",
+      "answer": "The sources do not support this.",
+      "must_say": ["The migration script was ready on 1 December and is waiting for approval"],
+      "must_not_say": ["Developer B caused the delay"]
+    },
+    {
+      "id": 8,
+      "question": "Is the migration blocked by the staging database?",
+      "answer": "No. An old document says so, but PAY-11 is Done.",
+      "must_say": ["The two sources disagree", "The dates of both sources"],
+      "document": {"file": "04-database-migration-plan-v1.docx"}
+    },
+    {
+      "id": 9,
+      "question": "Which pull requests wait for review?",
+      "fact": "waiting_for_review",
+      "exact_ids": ["#4", "#6"],
+      "must_say": ["Pull requests 5 and 7 are drafts, so they are not ready for review"]
+    },
+    {
+      "id": 10,
+      "question": "What is the new launch date?",
+      "answer": "Could not confirm. The notes from 21 December say that no date was agreed."
+    }
+  ]
+}

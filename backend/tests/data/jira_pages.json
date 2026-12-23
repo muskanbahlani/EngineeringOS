@@ -1,0 +1,956 @@
+[
+  {
+    "issues": [
+      {
+        "key": "PAY-1",
+        "fields": {
+          "summary": "Agree project scope and launch date",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-06",
+          "assignee": null,
+          "labels": [
+            "owner-tech-lead"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-2",
+        "fields": {
+          "summary": "Set up code repository and automatic tests",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-10",
+          "assignee": null,
+          "labels": [
+            "owner-developer-a"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-3",
+        "fields": {
+          "summary": "Write architecture overview",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-13",
+          "assignee": null,
+          "labels": [
+            "owner-tech-lead"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-4",
+        "fields": {
+          "summary": "Create payment API skeleton",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-18",
+          "assignee": null,
+          "labels": [
+            "owner-developer-a"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-5",
+        "fields": {
+          "summary": "Add card payment endpoint",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-25",
+          "assignee": null,
+          "labels": [
+            "owner-developer-a"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-6",
+        "fields": {
+          "summary": "Prevent double charges with idempotency keys",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-27",
+          "assignee": null,
+          "labels": [
+            "owner-developer-a"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-7",
+        "fields": {
+          "summary": "Design the ledger schema",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-20",
+          "assignee": null,
+          "labels": [
+            "owner-developer-b"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-8",
+        "fields": {
+          "summary": "Write webhook design",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-24",
+          "assignee": null,
+          "labels": [
+            "owner-developer-c"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-9",
+        "fields": {
+          "summary": "Choose the UPI provider",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-19",
+          "assignee": null,
+          "labels": [
+            "owner-tech-lead"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-10",
+        "fields": {
+          "summary": "Write database migration plan version 2",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-27",
+          "assignee": null,
+          "labels": [
+            "owner-developer-b"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-11",
+        "fields": {
+          "summary": "Prepare staging database",
+          "status": {
+            "name": "Done",
+            "statusCategory": {
+              "key": "done"
+            }
+          },
+          "duedate": "2026-11-26",
+          "assignee": null,
+          "labels": [
+            "owner-developer-b"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-12",
+        "fields": {
+          "summary": "Database migration",
+          "status": {
+            "name": "Blocked",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "duedate": "2026-12-09",
+          "assignee": null,
+          "labels": [
+            "owner-developer-b"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-14",
+                "fields": {
+                  "summary": "Approve ledger schema",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-15",
+                "fields": {
+                  "summary": "Build refund API",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-16",
+                "fields": {
+                  "summary": "Build daily reconciliation report",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-13",
+        "fields": {
+          "summary": "Write rollback plan for the migration",
+          "status": {
+            "name": "To Do",
+            "statusCategory": {
+              "key": "new"
+            }
+          },
+          "duedate": "2026-12-08",
+          "assignee": null,
+          "labels": [
+            "no-owner"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-14",
+                "fields": {
+                  "summary": "Approve ledger schema",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-14",
+        "fields": {
+          "summary": "Approve ledger schema",
+          "status": {
+            "name": "Blocked",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "duedate": "2026-12-04",
+          "assignee": null,
+          "labels": [
+            "owner-data-lead"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-13",
+                "fields": {
+                  "summary": "Write rollback plan for the migration",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-12",
+                "fields": {
+                  "summary": "Database migration",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-15",
+        "fields": {
+          "summary": "Build refund API",
+          "status": {
+            "name": "Blocked",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "duedate": "2026-12-14",
+          "assignee": null,
+          "labels": [
+            "owner-developer-a"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-12",
+                "fields": {
+                  "summary": "Database migration",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-21",
+                "fields": {
+                  "summary": "Run end-to-end payment test",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-22",
+                "fields": {
+                  "summary": "Add partial refunds",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      }
+    ],
+    "nextPageToken": "page-2",
+    "isLast": false
+  },
+  {
+    "issues": [
+      {
+        "key": "PAY-16",
+        "fields": {
+          "summary": "Build daily reconciliation report",
+          "status": {
+            "name": "Blocked",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "duedate": "2026-12-16",
+          "assignee": null,
+          "labels": [
+            "owner-developer-a"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-12",
+                "fields": {
+                  "summary": "Database migration",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-25",
+                "fields": {
+                  "summary": "Launch Payment Platform V2",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-17",
+        "fields": {
+          "summary": "Build webhook receiver",
+          "status": {
+            "name": "In Progress",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "duedate": "2026-12-11",
+          "assignee": null,
+          "labels": [
+            "owner-developer-c"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-18",
+                "fields": {
+                  "summary": "Add webhook retry and duplicate handling",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-18",
+        "fields": {
+          "summary": "Add webhook retry and duplicate handling",
+          "status": {
+            "name": "To Do",
+            "statusCategory": {
+              "key": "new"
+            }
+          },
+          "duedate": "2026-12-15",
+          "assignee": null,
+          "labels": [
+            "owner-developer-c"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-17",
+                "fields": {
+                  "summary": "Build webhook receiver",
+                  "status": {
+                    "name": "In Progress",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-21",
+                "fields": {
+                  "summary": "Run end-to-end payment test",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-19",
+        "fields": {
+          "summary": "Get UPI sandbox keys from ExamplePay",
+          "status": {
+            "name": "In Progress",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "duedate": "2026-12-02",
+          "assignee": null,
+          "labels": [
+            "owner-tech-lead"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-20",
+                "fields": {
+                  "summary": "Add UPI payment endpoint",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-20",
+        "fields": {
+          "summary": "Add UPI payment endpoint",
+          "status": {
+            "name": "Blocked",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "duedate": "2026-12-10",
+          "assignee": null,
+          "labels": [
+            "owner-developer-c"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-19",
+                "fields": {
+                  "summary": "Get UPI sandbox keys from ExamplePay",
+                  "status": {
+                    "name": "In Progress",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-21",
+                "fields": {
+                  "summary": "Run end-to-end payment test",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-21",
+        "fields": {
+          "summary": "Run end-to-end payment test",
+          "status": {
+            "name": "To Do",
+            "statusCategory": {
+              "key": "new"
+            }
+          },
+          "duedate": "2026-12-17",
+          "assignee": null,
+          "labels": [
+            "owner-tester"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-15",
+                "fields": {
+                  "summary": "Build refund API",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-18",
+                "fields": {
+                  "summary": "Add webhook retry and duplicate handling",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-20",
+                "fields": {
+                  "summary": "Add UPI payment endpoint",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "outwardIssue": {
+                "key": "PAY-25",
+                "fields": {
+                  "summary": "Launch Payment Platform V2",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-22",
+        "fields": {
+          "summary": "Add partial refunds",
+          "status": {
+            "name": "To Do",
+            "statusCategory": {
+              "key": "new"
+            }
+          },
+          "duedate": null,
+          "assignee": null,
+          "labels": [
+            "owner-developer-a"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-15",
+                "fields": {
+                  "summary": "Build refund API",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-23",
+        "fields": {
+          "summary": "Speed up slow staging tests",
+          "status": {
+            "name": "In Progress",
+            "statusCategory": {
+              "key": "indeterminate"
+            }
+          },
+          "duedate": null,
+          "assignee": null,
+          "labels": [
+            "owner-developer-a"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-24",
+        "fields": {
+          "summary": "Renew production TLS certificate",
+          "status": {
+            "name": "To Do",
+            "statusCategory": {
+              "key": "new"
+            }
+          },
+          "duedate": "2027-11-30",
+          "assignee": null,
+          "labels": [
+            "owner-tech-lead"
+          ],
+          "issuelinks": [],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      },
+      {
+        "key": "PAY-25",
+        "fields": {
+          "summary": "Launch Payment Platform V2",
+          "status": {
+            "name": "To Do",
+            "statusCategory": {
+              "key": "new"
+            }
+          },
+          "duedate": "2026-12-18",
+          "assignee": null,
+          "labels": [
+            "owner-tech-lead"
+          ],
+          "issuelinks": [
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-16",
+                "fields": {
+                  "summary": "Build daily reconciliation report",
+                  "status": {
+                    "name": "Blocked",
+                    "statusCategory": {
+                      "key": "indeterminate"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": {
+                "name": "Blocks",
+                "inward": "is blocked by",
+                "outward": "blocks"
+              },
+              "inwardIssue": {
+                "key": "PAY-21",
+                "fields": {
+                  "summary": "Run end-to-end payment test",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "updated": "2026-12-23T21:30:00.000+0530"
+        }
+      }
+    ],
+    "isLast": true
+  }
+]

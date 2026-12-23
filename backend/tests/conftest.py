@@ -1,7 +1,10 @@
 """Shared test setup. Tests use their own database, never your real one."""
 
+import json
 import os
+from pathlib import Path
 
+import httpx
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -17,12 +20,20 @@ base_url = make_url(
 test_url = base_url.set(database="engineeringos_test")
 os.environ["DATABASE_URL"] = test_url.render_as_string(hide_password=False)
 os.environ["SECRET_KEY"] = "a-key-used-only-by-the-automatic-tests"
+# Made-up values, so that a test can never use your real keys.
+os.environ["JIRA_SITE"] = "https://example.atlassian.net/"
+os.environ["JIRA_EMAIL"] = "me@example.com"
+os.environ["JIRA_API_TOKEN"] = "secret-jira"
+os.environ["GITHUB_TOKEN"] = "secret-github"
+os.environ["TIME_ZONE"] = "Asia/Kolkata"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.auth.security import hash_password  # noqa: E402
+from app.config import settings as app_settings  # noqa: E402
+from app.connectors import http  # noqa: E402
 from app.db.models import Base, Project, ProjectMember, User  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
@@ -99,3 +110,59 @@ def login(client):
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
     return _login
+
+
+DATA = Path(__file__).parent / "data"
+
+
+class Outside:
+    """Pretends to be Jira and GitHub. Tests can change "answers"."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.pulls = json.loads((DATA / "github_open_pulls.json").read_text())
+        jira_pages = json.loads((DATA / "jira_pages.json").read_text())
+        commits = json.loads((DATA / "github_commits.json").read_text())
+
+        def jira_search(request: httpx.Request) -> httpx.Response:
+            assert request.headers["authorization"].startswith("Basic ")
+            is_second = request.url.params.get("nextPageToken") == "page-2"
+            return httpx.Response(200, json=jira_pages[is_second])
+
+        repo = "/repos/acme/payments"
+        # An answer is a response, an error, or a function that makes one of them.
+        self.answers = {
+            "/_edge/tenant_info": httpx.Response(200, json={"cloudId": "cloud-1"}),
+            "/ex/jira/cloud-1/rest/api/3/search/jql": jira_search,
+            f"{repo}/pulls": httpx.Response(200, json=self.pulls),
+            f"{repo}/pulls/4/reviews": httpx.Response(200, json=[]),
+            f"{repo}/pulls/6/reviews": httpx.Response(200, json=[]),
+            f"{repo}/commits": httpx.Response(200, json=commits),
+        }
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        answer = self.answers[request.url.path]
+        if callable(answer):
+            answer = answer(request)
+        if isinstance(answer, Exception):
+            raise answer
+        # A response can be read only once, so give each request its own copy.
+        return httpx.Response(
+            answer.status_code, headers=answer.headers, content=answer.content
+        )
+
+
+@pytest.fixture
+def outside(monkeypatch):
+    fake = Outside()
+    monkeypatch.setattr(
+        httpx.HTTPTransport, "handle_request", lambda _, request: fake.handle(request)
+    )
+    monkeypatch.setattr(http.time, "sleep", lambda seconds: None)
+    return fake
+
+
+@pytest.fixture
+def settings():
+    return app_settings

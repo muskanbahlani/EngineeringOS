@@ -1,0 +1,98 @@
+"""Reads JSON from another service, with timeouts, retries and clear errors."""
+
+import random
+import time
+from typing import Any
+
+import httpx
+
+REQUEST_SECONDS = 8  # the longest wait for one answer
+TOTAL_SECONDS = 20  # the longest time for all requests of one connector
+MAX_TRIES = 3
+TEMPORARY_ERRORS = {429, 500, 502, 503, 504}
+
+
+class SourceError(Exception):
+    """A source could not be read. The message is shown to the user,
+    so it must be simple and must never contain a key."""
+
+
+class ApiClient:
+    def __init__(self, name: str, **client_options: Any) -> None:
+        self.name = name
+        self._deadline = time.monotonic() + TOTAL_SECONDS
+        self._client = httpx.Client(follow_redirects=True, **client_options)
+
+    def __enter__(self) -> "ApiClient":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self._client.close()
+
+    def log_in(self, email: str, token: str) -> None:
+        self._client.auth = (email, token)
+
+    def get(self, url: str, params: dict[str, Any] | None = None) -> httpx.Response:
+        for attempt in range(1, MAX_TRIES + 1):
+            seconds_left = self._deadline - time.monotonic()
+            if seconds_left <= 0:
+                raise SourceError(f"{self.name} is too slow. Try again later.")
+            response = None
+            try:
+                response = self._client.get(
+                    url, params=params, timeout=min(REQUEST_SECONDS, seconds_left)
+                )
+                error = self._explain(response)
+            except httpx.TimeoutException:
+                error = f"{self.name} did not answer in time. Try again later."
+            except httpx.HTTPError:
+                error = f"Could not connect to {self.name}. Try again later."
+
+            if error is None:
+                return response
+            if response is not None and response.status_code not in TEMPORARY_ERRORS:
+                raise SourceError(error)
+
+            wait = self._seconds_to_wait(response, attempt)
+            time_is_up = time.monotonic() + wait >= self._deadline
+            if attempt == MAX_TRIES or time_is_up:
+                raise SourceError(error)
+            time.sleep(wait)
+        raise AssertionError("not reachable")
+
+    def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any:
+        return self.read_json(self.get(url, params))
+
+    def read_json(self, response: httpx.Response) -> Any:
+        try:
+            return response.json()
+        except ValueError as error:
+            raise SourceError(
+                f"{self.name} sent an answer that is not JSON. Check its address."
+            ) from error
+
+    def _explain(self, response: httpx.Response) -> str | None:
+        code = response.status_code
+        if response.is_success:
+            return None
+        # GitHub can also say "too many requests" with the code 403.
+        used_up = response.headers.get("x-ratelimit-remaining") == "0"
+        if code == 429 or (code == 403 and used_up):
+            return f"{self.name} got too many requests. Wait a while, then try again."
+        if code == 401:
+            return f"{self.name} refused the key. It is wrong or has expired."
+        if code == 403:
+            return f"The {self.name} key does not have the right permission."
+        if code in (400, 404):
+            return (
+                f"{self.name} could not find this project. "
+                "Its name is wrong, or the key may not see it."
+            )
+        return f"{self.name} has a problem right now (error {code}). Try again later."
+
+    @staticmethod
+    def _seconds_to_wait(response: httpx.Response | None, attempt: int) -> float:
+        asked = response.headers.get("retry-after", "") if response is not None else ""
+        # A small random part stops many requests from coming back together.
+        usual = 0.5 * 2 ** (attempt - 1) * random.uniform(0.7, 1.3)
+        return max(usual, float(asked)) if asked.isdigit() else usual
