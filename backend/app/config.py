@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     jira_email: str = ""
     jira_api_token: SecretStr = SecretStr("")
     github_token: SecretStr = SecretStr("")
+
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # The most questions one user can ask in 24 hours. It stops surprise costs.
+    daily_questions: int = Field(default=50, ge=0)
+
     # Decides when a new day starts, for example to know if a task is overdue.
     time_zone: str = "UTC"
 

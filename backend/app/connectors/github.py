@@ -88,6 +88,8 @@ def to_pull_request(
             linked_tasks=find_task_keys(
                 f"{raw['title']} {raw['head']['ref']}", jira_project_key
             ),
+            reviewers_asked=len(raw.get("requested_reviewers") or [])
+            + len(raw.get("requested_teams") or []),
         ),
     )
 

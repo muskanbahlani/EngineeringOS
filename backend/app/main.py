@@ -1,15 +1,29 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from sqlalchemy import text
 
 from app.auth.routes import router as auth_router
 from app.dashboard.routes import router as dashboard_router
 from app.db.session import DbSession
+from app.investigations.jobs import fail_unfinished_jobs
+from app.investigations.routes import router as investigations_router
 from app.projects.routes import router as projects_router
 
-app = FastAPI(title="EngineeringOS")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Jobs run inside this program, so a restart has stopped them all.
+    fail_unfinished_jobs()
+    yield
+
+
+app = FastAPI(title="EngineeringOS", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(projects_router)
 app.include_router(dashboard_router)
+app.include_router(investigations_router)
 
 
 @app.get("/health", tags=["health"])

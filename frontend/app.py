@@ -1,10 +1,12 @@
 """The screens. This part only talks to the backend, never to the database."""
 
 import os
+from datetime import datetime
 
 import httpx
 import streamlit as st
 from dashboard import render_dashboard
+from report import render_report
 
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
 
@@ -50,8 +52,12 @@ def show_login() -> None:
 
 
 def get_with_login(path: str, **kwargs) -> httpx.Response:
+    return call_with_login("GET", path, **kwargs)
+
+
+def call_with_login(method: str, path: str, **kwargs) -> httpx.Response:
     """Ask the backend, and go to the login page if the login has ended."""
-    response = call_backend("GET", path, **kwargs)
+    response = call_backend(method, path, **kwargs)
     if response.status_code == 401:
         log_out()
         st.session_state.login_expired = True
@@ -66,13 +72,23 @@ def show_sidebar() -> None:
         st.button("Log out", on_click=log_out)
 
 
-def open_project(project: dict) -> None:
+def open_project(project: dict, page: str) -> None:
     st.session_state.project = project
+    st.session_state.page = page
 
 
 def close_project() -> None:
     del st.session_state.project
     forget_dashboard()
+    open_report(None)
+
+
+def open_page(page: str) -> None:
+    st.session_state.page = page
+
+
+def open_report(report_id: int | None) -> None:
+    st.session_state.report_id = report_id
 
 
 def forget_dashboard() -> None:
@@ -81,8 +97,9 @@ def forget_dashboard() -> None:
 
 def show_dashboard() -> None:
     project = st.session_state.project
-    back, refresh, _ = st.columns([1, 1, 3])
+    back, ask, refresh, _ = st.columns([1, 1, 1, 2])
     back.button("All projects", on_click=close_project, width="stretch")
+    ask.button("Ask the AI", on_click=open_page, args=["ask"], width="stretch")
     refresh.button("Refresh", on_click=forget_dashboard, width="stretch")
 
     # Streamlit runs this file again after every click. Keep the data, so that
@@ -98,6 +115,107 @@ def show_dashboard() -> None:
         response.raise_for_status()
         st.session_state.dashboard = response.json()
     render_dashboard(project, st.session_state.dashboard)
+
+
+def show_ask_page() -> None:
+    project = st.session_state.project
+    path = f"/projects/{project['id']}/investigations"
+    back, dashboard, _ = st.columns([1, 1, 3])
+    back.button("All projects", on_click=close_project, width="stretch")
+    dashboard.button(
+        "Dashboard", on_click=open_page, args=["dashboard"], width="stretch"
+    )
+
+    st.title("Ask the AI")
+    st.text(project["name"])
+    with st.form("ask"):
+        question = st.text_input(
+            "Your question", value="Why is this project delayed?", max_chars=500
+        )
+        if st.form_submit_button("Ask", type="primary"):
+            start_report(path, question)
+
+    response = get_with_login(path)
+    if response.status_code == 404:
+        st.error("You cannot open this project any more.")
+        return
+    response.raise_for_status()
+    show_history(response.json())
+    if st.session_state.get("report_id"):
+        show_report(path)
+
+
+def start_report(path: str, question: str) -> bool:
+    response = call_with_login("POST", path, json={"question": question})
+    if response.status_code == 202:
+        open_report(response.json()["id"])
+        return True
+    if response.status_code == 429:
+        st.error(response.json()["detail"])
+    elif response.status_code == 422:
+        st.error("Please write a question with 3 to 500 characters.")
+    elif response.status_code == 404:
+        st.error("You cannot open this project any more.")
+    else:
+        response.raise_for_status()
+    return False
+
+
+def show_history(reports: list[dict]) -> None:
+    if not reports:
+        return
+
+    def name(report_id: int) -> str:
+        report = by_id[report_id]
+        asked_at = datetime.fromisoformat(report["created_at"])
+        failed = " (failed)" if report["status"] == "failed" else ""
+        return f"{asked_at:%d %b, %H:%M}: {report['question']}{failed}"
+
+    by_id = {report["id"]: report for report in reports}
+    chosen = st.session_state.get("report_id")
+    # A new key makes a new box, so it always shows the report that is open.
+    key = f"history-{chosen}"
+    st.selectbox(
+        "Earlier questions",
+        list(by_id),
+        index=list(by_id).index(chosen) if chosen in by_id else None,
+        format_func=name,
+        placeholder="Open an old report",
+        key=key,
+        on_change=lambda: open_report(st.session_state[key]),
+    )
+
+
+def show_report(path: str) -> None:
+    report_path = f"{path}/{st.session_state.report_id}"
+
+    def load() -> dict:
+        response = get_with_login(report_path)
+        response.raise_for_status()
+        return response.json()
+
+    data = load()
+    if data["status"] in ("queued", "running"):
+        # Ask the backend again every 2 seconds. Only this part of the page runs
+        # again, not the whole page.
+        @st.fragment(run_every=2)
+        def wait() -> None:
+            if load()["status"] not in ("queued", "running"):
+                st.rerun()
+            st.info("Reading Jira and GitHub, then asking the AI. Please wait.")
+
+        wait()
+        return
+
+    st.header("Report")
+    st.text(data["question"])
+    if data["status"] == "failed":
+        st.error("The report could not be made.")
+        st.text(data["error"])
+        if st.button("Try again") and start_report(path, data["question"]):
+            st.rerun()
+        return
+    render_report(data)
 
 
 def show_projects() -> None:
@@ -119,20 +237,30 @@ def show_projects() -> None:
                 f"GitHub: {project['github_repo'] or 'not connected'}",
             ]
             st.text("\n".join(details))
-            st.button(
-                "Open dashboard",
-                key=f"open-{project['id']}",
-                on_click=open_project,
-                args=[project],
-            )
+            with st.container(horizontal=True):
+                st.button(
+                    "Open dashboard",
+                    key=f"open-{project['id']}",
+                    on_click=open_project,
+                    args=[project, "dashboard"],
+                )
+                st.button(
+                    "Ask the AI",
+                    key=f"ask-{project['id']}",
+                    on_click=open_project,
+                    args=[project, "ask"],
+                )
 
 
 # The dashboard has tables, so it uses the full width of the window.
-layout = "wide" if "project" in st.session_state else "centered"
+is_dashboard = "project" in st.session_state and st.session_state.page == "dashboard"
+layout = "wide" if is_dashboard else "centered"
 st.set_page_config(page_title="EngineeringOS", layout=layout)
 if "token" in st.session_state:
     show_sidebar()
-    if "project" in st.session_state:
+    if "project" in st.session_state and st.session_state.page == "ask":
+        show_ask_page()
+    elif "project" in st.session_state:
         show_dashboard()
     else:
         show_projects()

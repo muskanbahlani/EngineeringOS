@@ -1,4 +1,4 @@
-"""Reads JSON from another service, with timeouts, retries and clear errors."""
+"""Talks JSON with another service, with timeouts, retries and clear errors."""
 
 import random
 import time
@@ -18,9 +18,13 @@ class SourceError(Exception):
 
 
 class ApiClient:
+    request_seconds = REQUEST_SECONDS
+    total_seconds = TOTAL_SECONDS
+    temporary_errors = TEMPORARY_ERRORS
+
     def __init__(self, name: str, **client_options: Any) -> None:
         self.name = name
-        self._deadline = time.monotonic() + TOTAL_SECONDS
+        self._deadline = time.monotonic() + self.total_seconds
         self._client = httpx.Client(follow_redirects=True, **client_options)
 
     def __enter__(self) -> "ApiClient":
@@ -33,14 +37,23 @@ class ApiClient:
         self._client.auth = (email, token)
 
     def get(self, url: str, params: dict[str, Any] | None = None) -> httpx.Response:
+        return self._send("GET", url, params=params)
+
+    def post_json(self, url: str, body: dict[str, Any]) -> Any:
+        return self.read_json(self._send("POST", url, json=body))
+
+    def _send(self, method: str, url: str, **options: Any) -> httpx.Response:
         for attempt in range(1, MAX_TRIES + 1):
             seconds_left = self._deadline - time.monotonic()
             if seconds_left <= 0:
                 raise SourceError(f"{self.name} is too slow. Try again later.")
             response = None
             try:
-                response = self._client.get(
-                    url, params=params, timeout=min(REQUEST_SECONDS, seconds_left)
+                response = self._client.request(
+                    method,
+                    url,
+                    timeout=min(self.request_seconds, seconds_left),
+                    **options,
                 )
                 error = self._explain(response)
             except httpx.TimeoutException:
@@ -50,7 +63,10 @@ class ApiClient:
 
             if error is None:
                 return response
-            if response is not None and response.status_code not in TEMPORARY_ERRORS:
+            if (
+                response is not None
+                and response.status_code not in self.temporary_errors
+            ):
                 raise SourceError(error)
 
             wait = self._seconds_to_wait(response, attempt)

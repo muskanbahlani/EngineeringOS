@@ -25,6 +25,8 @@ os.environ["JIRA_SITE"] = "https://example.atlassian.net/"
 os.environ["JIRA_EMAIL"] = "me@example.com"
 os.environ["JIRA_API_TOKEN"] = "secret-jira"
 os.environ["GITHUB_TOKEN"] = "secret-github"
+os.environ["GEMINI_API_KEY"] = "secret-gemini"
+os.environ["GEMINI_MODEL"] = "test-model"
 os.environ["TIME_ZONE"] = "Asia/Kolkata"
 
 from alembic import command  # noqa: E402
@@ -113,10 +115,11 @@ def login(client):
 
 
 DATA = Path(__file__).parent / "data"
+AI_PATH = "/v1beta/models/test-model:generateContent"
 
 
 class Outside:
-    """Pretends to be Jira and GitHub. Tests can change "answers"."""
+    """Pretends to be Jira, GitHub and the AI. Tests can change "answers"."""
 
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
@@ -139,6 +142,27 @@ class Outside:
             f"{repo}/pulls/6/reviews": httpx.Response(200, json=[]),
             f"{repo}/commits": httpx.Response(200, json=commits),
         }
+
+    def ai_says(self, *replies: object) -> None:
+        """Give the AI one reply for each call. A reply is text, or data that
+        becomes JSON."""
+        waiting = [r if isinstance(r, str) else json.dumps(r) for r in replies]
+
+        def answer(_: httpx.Request) -> httpx.Response:
+            body = {
+                "candidates": [{"content": {"parts": [{"text": waiting.pop(0)}]}}],
+                "usageMetadata": {
+                    "promptTokenCount": 1000,
+                    "candidatesTokenCount": 200,
+                    "thoughtsTokenCount": 50,
+                },
+            }
+            return httpx.Response(200, json=body)
+
+        self.answers[AI_PATH] = answer
+
+    def ai_requests(self) -> list[dict]:
+        return [json.loads(r.content) for r in self.requests if r.url.path == AI_PATH]
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)

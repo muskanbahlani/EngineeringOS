@@ -1,0 +1,177 @@
+"""Runs the page for AI reports with made-up data from a pretend backend."""
+
+import copy
+from pathlib import Path
+
+import httpx
+import pytest
+from streamlit.testing.v1 import AppTest
+
+APP = str(Path(__file__).parent.parent / "app.py")
+PROJECT = {
+    "id": 1,
+    "name": "Payment Platform V2",
+    "jira_project_key": "PAY",
+    "github_repo": "acme/payments",
+    "role": "lead",
+}
+EVIDENCE = {
+    "evidence_id": "E1",
+    "source": "jira",
+    "record_type": "issue",
+    "record_id": "PAY-14",
+    "title": "Approve ledger schema",
+    "content": "Status: Blocked",
+    "url": "https://example.atlassian.net/browse/PAY-14",
+    "source_updated_at": "2026-12-22T10:30:00Z",
+}
+REPORT = {
+    "id": 7,
+    "question": "Why is it late?",
+    "status": "done",
+    "created_at": "2026-12-22T16:00:00+05:30",
+    "error": None,
+    "model": "test-model",
+    "ai_calls": 1,
+    "tokens_in": 1000,
+    "tokens_out": 250,
+    "seconds": 6.4,
+    "evidence": [EVIDENCE],
+    "report": {
+        "answer": "The schema is not approved. ![x](https://bad.example/x.png)",
+        "findings": [
+            {"claim": "PAY-14 is blocked.", "kind": "fact", "evidence_ids": ["E1"]}
+        ],
+        "next_steps": [],
+        "not_confirmed": ["The new launch date."],
+        "missing": [],
+        "removed": [],
+    },
+}
+
+
+@pytest.fixture
+def backend(monkeypatch):
+    class Backend:
+        def __init__(self):
+            self.reports = {}
+            self.new_report = copy.deepcopy(REPORT)
+            self.post_status = 202
+            self.questions = []
+
+        def request(self, method, url, **kwargs):
+            path = httpx.URL(url).path
+            if path == "/projects":
+                answer = httpx.Response(200, json=[PROJECT])
+            elif method == "POST":
+                self.questions.append(kwargs["json"]["question"])
+                answer = httpx.Response(self.post_status, json={"detail": "Too many"})
+                if self.post_status == 202:
+                    self.reports[self.new_report["id"]] = self.new_report
+                    answer = httpx.Response(202, json=self.new_report)
+            elif path == "/projects/1/investigations":
+                answer = httpx.Response(200, json=list(self.reports.values()))
+            else:
+                report = self.reports[int(path.rpartition("/")[2])]
+                answer = httpx.Response(200, json=report)
+            answer.request = httpx.Request(method, url)
+            return answer
+
+    fake = Backend()
+    monkeypatch.setattr(httpx, "request", fake.request)
+    return fake
+
+
+def open_ask_page():
+    page = AppTest.from_file(APP)
+    page.session_state.token = "token-1"
+    page.session_state.email = "lead@example.com"
+    page.run()
+    click(page, "Ask the AI")
+    return page
+
+
+def click(page, label):
+    next(button for button in page.button if button.label == label).click()
+    page.run()
+    assert not page.exception
+
+
+def texts(page):
+    return [text.value for text in page.text]
+
+
+def test_ask_and_read_the_report(backend):
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert backend.questions == ["Why is this project delayed?"]
+    assert "PAY-14 is blocked." in texts(page)
+    assert "• The new launch date." in texts(page)
+    # The AI cannot add a picture: its words are shown as plain text only.
+    assert REPORT["report"]["answer"] in texts(page)
+    assert not any("bad.example" in markdown.value for markdown in page.markdown)
+    [table] = page.dataframe
+    assert list(table.value["Record"]) == ["PAY-14"]
+    assert any("1,000 in, 250 out" in caption.value for caption in page.caption)
+
+
+def test_partial_report_says_what_is_missing(backend):
+    backend.new_report["status"] = "partial"
+    backend.new_report["report"]["missing"] = ["Jira task data is missing."]
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert "not complete" in page.warning[0].value
+    assert "• Jira task data is missing." in texts(page)
+
+
+def test_page_waits_for_the_report(backend):
+    backend.new_report.update(status="running", report=None)
+    page = open_ask_page()
+    click(page, "Ask")
+    assert "Please wait" in page.info[0].value
+
+    backend.reports[7] = REPORT
+    page.run()
+    assert "PAY-14 is blocked." in texts(page)
+
+
+def test_failed_report_can_be_tried_again(backend):
+    backend.new_report.update(status="failed", report=None, error="Gemini is off.")
+    page = open_ask_page()
+    click(page, "Ask")
+    assert "Gemini is off." in texts(page)
+
+    backend.new_report = REPORT
+    click(page, "Try again")
+
+    assert backend.questions[1] == "Why is it late?"
+    assert "PAY-14 is blocked." in texts(page)
+
+
+def test_open_an_old_report(backend):
+    backend.reports[7] = REPORT
+    page = open_ask_page()
+    assert "PAY-14 is blocked." not in texts(page)
+
+    page.selectbox[0].select(7).run()
+
+    assert not page.exception
+    assert "PAY-14 is blocked." in texts(page)
+
+
+@pytest.mark.parametrize(("status", "message"), [(429, "Too many"), (422, "3 to 500")])
+def test_refused_question(backend, status, message):
+    backend.post_status = status
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert message in page.error[0].value
+
+
+def test_go_to_the_dashboard_and_back(backend):
+    page = open_ask_page()
+    click(page, "All projects")
+
+    assert page.title[0].value == "Your projects"
