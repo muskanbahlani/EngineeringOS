@@ -18,6 +18,10 @@ MAX_TASKS = 200
 MAX_PULL_REQUESTS = 50
 MAX_DESCRIPTION = 1500
 
+MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+DATE = re.compile(
+    rf"\b(?:\d{{1,2}} {MONTH} \d{{4}}|{MONTH} \d{{1,2}}, \d{{4}}|\d{{4}}-\d\d-\d\d)\b"
+)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 # Keys that people paste into tasks and documents by mistake. This finds only the
 # common kinds.
@@ -143,6 +147,12 @@ def describe_commit(commit: Commit) -> str:
 def name_passage(passage: Passage) -> str:
     page = f", page {passage.page}" if passage.page else ""
     return f"{passage.filename}{page}"
+
+
+def find_date(text: str) -> str | None:
+    """The first date in a text, for example "4 December 2026" or "2026-12-04"."""
+    found = DATE.search(text)
+    return found.group() if found else None
 
 
 def hide_private(text: str) -> str:

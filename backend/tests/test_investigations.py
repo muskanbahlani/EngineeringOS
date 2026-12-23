@@ -12,7 +12,12 @@ from app.config import settings as app_settings
 from app.connectors.jira import to_plain_text
 from app.db.models import Investigation, ProjectMember
 from app.investigations.document_search import search_texts
-from app.investigations.evidence import MAX_TASKS, collect_evidence, hide_private
+from app.investigations.evidence import (
+    MAX_TASKS,
+    collect_evidence,
+    find_date,
+    hide_private,
+)
 from app.investigations.jobs import fail_unfinished_jobs
 from app.investigations.prompts import wrap
 from app.investigations.verify import ANSWER_REMOVED, find_ids
@@ -465,3 +470,33 @@ def test_tasks_that_block_each_other_do_not_loop_forever(outside, settings):
     texts = search_texts("Why is PAY-12 blocked?", list(tasks.values()), "PAY")
 
     assert len(texts) == 3
+
+
+def test_the_ai_gets_every_line_of_stuck_work(ask, outside):
+    ask()
+
+    data = outside.ai_requests()[0]["contents"][0]["parts"][0]["text"]
+    facts = json.loads(data.split("<counted_facts>\n")[1].split("\n")[0])
+    lines = {line["first_task"]: line for line in facts["stuck_lines"]}
+    # The line that holds up the most tasks comes first.
+    assert next(iter(lines)) == "PAY-13"
+    assert {"PAY-12", "PAY-14", "PAY-15", "PAY-16"} <= set(lines["PAY-13"]["holds_up"])
+    assert lines["PAY-17"]["pull_requests"] == [
+        {
+            "id": "#4",
+            "status": "waiting_for_review",
+            "people_asked_to_review": "nobody",
+        }
+    ]
+
+
+def test_the_date_of_a_document(ask, add_document, outside):
+    title = "Rollback notes | 4 December 2026"
+    add_document("notes.md", f"{title}\nWrite rollback plan for the migration.")
+    ask()
+
+    data = outside.ai_requests()[0]["contents"][0]["parts"][0]["text"]
+    assert '"written_on": "4 December 2026"' in data
+    assert find_date("Version 2, 2026-11-27") == "2026-11-27"
+    assert find_date("Notes from Nov 3, 2026") == "Nov 3, 2026"
+    assert find_date("Version 2 of 2026") is None

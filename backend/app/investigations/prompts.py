@@ -6,7 +6,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from app.dashboard.service import Dashboard
-from app.investigations.evidence import Evidence
+from app.investigations.evidence import Evidence, find_date
+from app.investigations.links import describe_lines
 
 
 class Finding(BaseModel):
@@ -50,15 +51,17 @@ Rules:
   them only in evidence_ids, never inside a sentence.
 - In sentences, use the record names, such as PAY-12, #4 or the name of a document.
 - The counted facts are correct. Do not count again, and do not change the lists.
-- To explain a delay, follow the "Is blocked by" links back to the first task that is
-  not finished. Report every separate line of blocked work.
+- "stuck_lines" in the counted facts lists every separate line of stuck work, and the
+  first task of each one. To explain a delay, report all of them, with what each first
+  task waits for. Do not leave one out because it is smaller.
 - Two things being linked does not prove that one caused the other. Say "is linked to"
   or "waits for" when no source says it is the cause.
 - Never blame or rate a person. Describe the state of the work instead.
 - Never predict a date. Only report dates that are in the evidence.
 - Jira and GitHub say what is true today. A document says what was true, planned or
-  decided on its own date, which is often in its title. Use documents to explain
-  reasons, rules and decisions, and give the date of the document.
+  decided on its own date. Use documents to explain reasons, rules and decisions.
+- When a claim comes from a document, write the date of that document in the claim
+  ("written_on"). If the text says when something happened, give that date too.
 - If two sources disagree, say so in a finding, with the date of each one. For the
   status today, Jira is right. A newer version of a document replaces the older one.
 - What one person said in a meeting is an opinion, not a proven fact.
@@ -80,6 +83,11 @@ def build_data(
         # None means "we do not know", which is not the same as an empty list.
         "tasks": tasks.model_dump() if tasks else None,
         "pull_requests": pulls.model_dump() if pulls else None,
+        "stuck_lines": describe_lines(
+            dashboard.tasks.records, dashboard.pull_requests.records
+        )
+        if tasks
+        else None,
         "what_the_lists_mean": {
             "blocked": "the Jira status is Blocked",
             "waiting": "not marked as Blocked, but linked to an unfinished blocker",
@@ -97,6 +105,8 @@ def build_data(
         }
         if item.source_updated_at:
             record["last_changed"] = str(item.source_updated_at.date())
+        if item.source == "document" and (written_on := find_date(item.title)):
+            record["written_on"] = written_on
         records.append(record)
     return "\n\n".join(
         [

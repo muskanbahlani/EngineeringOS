@@ -14,6 +14,7 @@ from app.db.models import Project
 from app.db.session import SessionLocal
 from app.documents.embed import embed_question
 from app.documents.search import Passage, has_documents, search
+from app.investigations.links import first_in_line, unfinished_blockers
 from app.investigations.verify import find_ids
 
 FOR_THE_QUESTION = 5
@@ -56,36 +57,9 @@ def search_texts(
     tasks = {issue.record_id: issue for issue in issues}
     named = find_ids(question, project_key)
     asked = [tasks[key] for key in sorted(named) if key in tasks]
-    blockers = unfinished_blockers(asked, tasks) if named else first_in_line(tasks)
+    if named:
+        blockers = unfinished_blockers(asked, tasks)
+    else:
+        blockers = [tasks[key] for key in first_in_line(tasks)]
     first = " ".join([question, *(issue.title for issue in asked)])
     return [first, *(issue.title for issue in blockers[:MAX_BLOCKERS])]
-
-
-def unfinished_blockers(start: list[Issue], tasks: dict[str, Issue]) -> list[Issue]:
-    """Follow the "is blocked by" links, nearest task first."""
-    seen = {issue.record_id for issue in start}
-    found: list[Issue] = []
-    waiting = list(start)
-    while waiting:
-        for link in waiting.pop(0).details.blocked_by:
-            if link.done or link.key in seen or link.key not in tasks:
-                continue
-            seen.add(link.key)
-            found.append(tasks[link.key])
-            waiting.append(tasks[link.key])
-    return found
-
-
-def first_in_line(tasks: dict[str, Issue]) -> list[Issue]:
-    """The unfinished tasks that wait for nothing, but that other tasks wait for.
-    The one that holds up the most tasks comes first."""
-    held_up: dict[str, int] = {}
-    for issue in tasks.values():
-        if issue.details.status_group == "done":
-            continue
-        for blocker in unfinished_blockers([issue], tasks):
-            if not unfinished_blockers([blocker], tasks):
-                key = blocker.record_id
-                held_up[key] = held_up.get(key, 0) + 1
-    # Sorting keeps the order of equal ones, so the result is always the same.
-    return [tasks[key] for key in sorted(held_up, key=lambda key: -held_up[key])]
