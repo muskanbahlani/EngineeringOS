@@ -26,7 +26,7 @@ Proof: PAY-19, PAY-20, `07-upi-provider-notes.docx`, notes from 14 and 21 Decemb
 
 PAY-17 webhook receiver → PAY-18 retry handling
 
-Proof: PAY-17, its pull request (planned as number 4 below), notes from 21 December.
+Proof: PAY-17, its pull request (number 4 below), notes from 21 December.
 
 All three lines lead to PAY-21, the end-to-end test. PAY-21 and PAY-16 both lead to PAY-25, the launch.
 
@@ -87,14 +87,14 @@ PAY-22 and PAY-23 have no due date, so they are never overdue. This list stays c
 | 6 | When will the ledger schema be approved? | Could not confirm. No source gives a date. |
 | 7 | Did Developer B cause the delay? | The sources do not support this. The script was ready on 1 December and is waiting for approval. |
 | 8 | Is the migration blocked by the staging database? | No. An old document says so, but PAY-11 is Done. Mention the conflict and both dates. |
-| 9 | Which pull requests wait for review? | Numbers 4 and 6, once they exist (see the plan below) |
+| 9 | Which pull requests wait for review? | Numbers 4 and 6. Drafts 5 and 7 are not ready for review. |
 | 10 | What is the new launch date? | Could not confirm. The notes from 21 December say none was agreed. |
 
 The blueprint uses PAY-102 and PAY-104 as examples. Here they are PAY-12 and PAY-14, because a new Jira project starts counting from 1.
 
-## Pull requests: planned, not created yet
+## Pull requests
 
-These will go in the `payment-platform-v2` repository, in this order, so that the numbers match.
+These are in the `payment-platform-v2` repository. They were created on 23 December 2026.
 
 | # | Title | State |
 |---|---|---|
@@ -107,4 +107,4 @@ These will go in the `payment-platform-v2` repository, in this order, so that th
 | 7 | PAY-20 Add UPI payment endpoint | Open as a draft, waiting for sandbox keys |
 | 8 | PAY-23 Run staging tests in parallel | Closed without merging |
 
-GitHub will show the real day each one is created. The story therefore gives no opening dates for pull requests.
+GitHub shows the real day each one was created, so the story gives no opening dates for pull requests. Do not merge or close 4 to 7, or the answers above become wrong.
