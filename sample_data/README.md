@@ -11,13 +11,15 @@ The true answers are in `evals/answer-sheet.md`. Never upload that file into the
 
 ## Put the tasks into Jira
 
+This was done on 23 December 2026. Use these steps only if you need to do it again.
+
 Jira may use the word "space" for a project, and "work item" for a task.
 
-### Step 1: check that the project is empty
+### Step 1: check the project
 
 1. Open your project with the key `PAY`.
-2. It must be new, with no tasks ever created in it. Jira numbers tasks in order, and our story needs the first one to be PAY-1.
-3. If it has tasks, or had some that you deleted, do not import yet. Jira does not use a number again. Create a new empty project first. If the key `PAY` is taken, ask for help.
+2. A new Jira project often has three starter tasks, PAY-1 to PAY-3, such as "Create your first tasks". That is fine. The import replaces their text with our first three tasks.
+3. If it has other tasks, or had some that you deleted, do not import. Jira does not use a number again, and the numbers in our story would be wrong. Ask for help.
 
 ### Step 2: add a "Blocked" status
 
@@ -27,7 +29,7 @@ Jira does not include this status by default, and the import cannot create it.
 2. Click **Task**, then **Edit workflow**.
 3. In the bar at the top, choose the **In progress** category, type `Blocked` and click **Add**.
 4. Click **Update workflow** and confirm.
-5. Go to **Space settings**, then **Board**, then **Columns and statuses**. Add a column named `Blocked`, drag the Blocked status into it and save.
+5. Open the board and check that it has a `Blocked` column. Jira normally adds it for you.
 
 These steps are for a "team-managed" project. If you do not see them, yours may be "company-managed", which has different steps. Ask for help with a screenshot.
 
@@ -40,22 +42,25 @@ These steps are for a "team-managed" project. If you do not see them, yours may 
 
 | Column in the file | Jira field |
 |---|---|
-| Work item ID | Work item ID (or Issue ID). **Not** "Work item key". |
+| Work item key | Work item Key |
+| Work item ID | Work item Id |
 | Work type | Work type (or Issue type) |
 | Summary | Summary |
 | Status | Status |
 | Due date | Due date |
+| Priority | Priority |
 | Labels | Labels |
 | Description | Description |
-| Blocks (two columns) | The link type **blocks**. Do not choose "is blocked by". |
+| Blocks (two columns) | Link "Blocks" |
 
-5. If Jira asks you to match status values, match each one to the same name.
+5. Tick **Map field value** for Status and Work type, then match each value to the same name.
 6. Start the import and wait for the result.
 
 If you cannot find the link type "blocks", look for **Switch to the old experience** at the top right and start this step again. If that does not work, leave both Blocks columns out and add the links by hand from the table below.
 
 ### Step 4: check the result
 
+- Remove the Assignee from PAY-1 to PAY-3 if Jira put your name there.
 - PAY-1 is "Agree project scope and launch date".
 - PAY-25 is "Launch Payment Platform V2".
 - There are 11 Done, 3 In Progress, 5 Blocked and 6 To Do tasks.
