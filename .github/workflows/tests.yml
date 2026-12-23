@@ -25,7 +25,7 @@ jobs:
       - name: Backend tests, in the same containers as on a laptop
         run: docker compose run --rm --build tests
       - name: Frontend, script and evaluation tests
-        run: pytest frontend/tests scripts evals
+        run: pytest frontend/tests scripts evals embeddings
       - name: Start the whole app
         run: docker compose up --build --wait --wait-timeout 180
       - name: Check the document search with the real model
