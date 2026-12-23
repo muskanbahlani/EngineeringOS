@@ -26,6 +26,7 @@ class AiReply(BaseModel):
 class GeminiClient(ApiClient):
     request_seconds = 60
     total_seconds = 120
+    first_wait = 4  # a busy AI needs more time than Jira or GitHub
     # Not 429: asking again at once would only use up more of the free limit.
     temporary_errors = {500, 502, 503, 504}
 

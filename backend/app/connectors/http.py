@@ -21,6 +21,7 @@ class ApiClient:
     request_seconds = REQUEST_SECONDS
     total_seconds = TOTAL_SECONDS
     temporary_errors = TEMPORARY_ERRORS
+    first_wait = 0.5  # seconds before the second try. The next wait is twice as long.
 
     def __init__(self, name: str, **client_options: Any) -> None:
         self.name = name
@@ -106,9 +107,8 @@ class ApiClient:
             )
         return f"{self.name} has a problem right now (error {code}). Try again later."
 
-    @staticmethod
-    def _seconds_to_wait(response: httpx.Response | None, attempt: int) -> float:
+    def _seconds_to_wait(self, response: httpx.Response | None, attempt: int) -> float:
         asked = response.headers.get("retry-after", "") if response is not None else ""
         # A small random part stops many requests from coming back together.
-        usual = 0.5 * 2 ** (attempt - 1) * random.uniform(0.7, 1.3)
+        usual = self.first_wait * 2 ** (attempt - 1) * random.uniform(0.7, 1.3)
         return max(usual, float(asked)) if asked.isdigit() else usual
