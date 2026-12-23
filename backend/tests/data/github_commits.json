@@ -1,0 +1,54 @@
+[
+    {
+        "commit": {
+            "author": {
+                "name": "muskanbahlani"
+            },
+            "committer": {
+                "date": "2026-12-23T16:14:27Z"
+            },
+            "message": "PAY-6 Prevent double charges with idempotency keys (#3)\n\nClaude-Session: https://claude.ai/code/session_01Q4tBwQWsSpeYG7AJK3Rf6F\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+        },
+        "html_url": "https://github.com/muskanbahlani/payment-platform-v2/commit/720c99bb19a6768d6ae2e4733d1f64dffb101fbc",
+        "sha": "720c99bb19a6768d6ae2e4733d1f64dffb101fbc"
+    },
+    {
+        "commit": {
+            "author": {
+                "name": "muskanbahlani"
+            },
+            "committer": {
+                "date": "2026-12-23T16:14:17Z"
+            },
+            "message": "PAY-5 Add card payment endpoint (#2)\n\nClaude-Session: https://claude.ai/code/session_01Q4tBwQWsSpeYG7AJK3Rf6F\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+        },
+        "html_url": "https://github.com/muskanbahlani/payment-platform-v2/commit/a98f3f685299766fff70751423126e18e9cfc0d2",
+        "sha": "a98f3f685299766fff70751423126e18e9cfc0d2"
+    },
+    {
+        "commit": {
+            "author": {
+                "name": "muskanbahlani"
+            },
+            "committer": {
+                "date": "2026-12-23T16:14:06Z"
+            },
+            "message": "PAY-4 Create payment API skeleton (#1)\n\nClaude-Session: https://claude.ai/code/session_01Q4tBwQWsSpeYG7AJK3Rf6F\n\nCo-authored-by: Claude <noreply@anthropic.com>"
+        },
+        "html_url": "https://github.com/muskanbahlani/payment-platform-v2/commit/9e8a09203b0af1ad0a6315f9b2f839949b7c18f1",
+        "sha": "9e8a09203b0af1ad0a6315f9b2f839949b7c18f1"
+    },
+    {
+        "commit": {
+            "author": {
+                "name": "muskanbahlani"
+            },
+            "committer": {
+                "date": "2026-12-22T17:36:32Z"
+            },
+            "message": "Initial commit"
+        },
+        "html_url": "https://github.com/muskanbahlani/payment-platform-v2/commit/f803862edc0666dd23f88aa549295d77af9a9994",
+        "sha": "f803862edc0666dd23f88aa549295d77af9a9994"
+    }
+]

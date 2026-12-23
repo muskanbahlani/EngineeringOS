@@ -2,6 +2,7 @@
 
 python -m app.manage demo                   make two demo users and two projects
 python -m app.manage set-password EMAIL     add a user, or change their password
+python -m app.manage facts "PROJECT NAME"   print the live numbers of a project
 """
 
 import argparse
@@ -13,6 +14,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.security import hash_password
+from app.config import settings
+from app.dashboard.service import build_dashboard
 from app.db.models import Project, ProjectMember, User
 from app.db.session import SessionLocal
 
@@ -78,6 +81,10 @@ def main() -> None:
         "set-password", help="add a user, or change their password"
     )
     password_command.add_argument("email")
+    facts_command = commands.add_parser(
+        "facts", help="print the live numbers of a project"
+    )
+    facts_command.add_argument("project_name")
     args = parser.parse_args()
 
     with SessionLocal() as db:
@@ -85,6 +92,15 @@ def main() -> None:
             print("Demo users are ready. Copy these passwords now:")
             for email, password in create_demo(db).items():
                 print(f"  {email}   {password}")
+            return
+
+        if args.command == "facts":
+            query = select(Project).where(Project.name == args.project_name)
+            project = db.scalars(query.order_by(Project.id)).first()
+            if project is None:
+                sys.exit("There is no project with that name.")
+            dashboard = build_dashboard(project, settings)
+            print(dashboard.model_dump_json(indent=2, ensure_ascii=True))
             return
 
         if "@" not in args.email:

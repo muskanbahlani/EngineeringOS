@@ -1,8 +1,9 @@
 """Settings. They come from environment variables, never from the code."""
 
 import secrets
+from zoneinfo import ZoneInfo
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -12,6 +13,14 @@ class Settings(BaseSettings):
     secret_key: str = Field(default="", validate_default=True)
     access_token_minutes: int = 60
 
+    # Read-only keys. SecretStr hides the value if someone prints the settings.
+    jira_site: str = ""
+    jira_email: str = ""
+    jira_api_token: SecretStr = SecretStr("")
+    github_token: SecretStr = SecretStr("")
+    # Decides when a new day starts, for example to know if a task is overdue.
+    time_zone: str = "UTC"
+
     @field_validator("secret_key")
     @classmethod
     def check_secret_key(cls, value: str) -> str:
@@ -20,6 +29,12 @@ class Settings(BaseSettings):
             return secrets.token_urlsafe(48)
         if len(value) < 32:
             raise ValueError("SECRET_KEY must have at least 32 characters")
+        return value
+
+    @field_validator("time_zone")
+    @classmethod
+    def check_time_zone(cls, value: str) -> str:
+        ZoneInfo(value)  # stops the app at the start if the name is wrong
         return value
 
 
