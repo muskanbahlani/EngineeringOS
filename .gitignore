@@ -9,3 +9,6 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+
+# Raw answers from evals/run_questions.py
+evals/results/latest.*

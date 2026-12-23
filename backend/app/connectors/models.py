@@ -34,6 +34,7 @@ class IssueDetails(BaseModel):
     owner: str | None
     due_date: date | None
     blocked_by: list[LinkedTask]
+    description: str = ""
 
 
 class Issue(Record):
@@ -48,6 +49,8 @@ class PullRequestDetails(BaseModel):
     created_at: datetime
     # Task keys found in the title or the branch name. Empty means none was found.
     linked_tasks: list[str]
+    # How many people and teams were asked to review and have not answered yet.
+    reviewers_asked: int = 0
 
 
 class PullRequest(Record):

@@ -1,8 +1,8 @@
 # EngineeringOS
 
-A web app that will answer "Why is my engineering project delayed?", with proof for every claim. It will read Jira, GitHub and project documents.
+A web app that answers "Why is my engineering project delayed?", with links to proof. It reads Jira and GitHub. Later it will also read project documents.
 
-**Where it is now:** Phase 2. You can log in, open your project, and see a live dashboard from Jira and GitHub. It does not read documents yet, and there is no AI yet.
+**Where it is now:** Phase 3. You can log in, see a live dashboard, and ask the AI a question about your project. It does not read documents yet.
 
 ## The parts
 
@@ -20,7 +20,7 @@ The database is PostgreSQL. Docker Compose starts all the parts together.
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), and it must be running. Type these commands in a terminal, in this folder.
 
-1. Put your Jira and GitHub keys in a file named `.env` (see `.env.example`). Without them the app still starts, but the dashboard says that data is missing.
+1. Put your Jira, GitHub and Gemini keys in a file named `.env` (see `.env.example`). Without them the app still starts, but it tells you what is missing.
 2. Start everything. The first time takes longer, because it downloads the parts.
    ```
    docker compose up --build --detach --wait
@@ -29,7 +29,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), and 
    ```
    docker compose exec backend python -m app.manage demo
    ```
-4. Open http://localhost:8501 and log in as `lead@example.com`. You see Payment Platform V2. Click **Open dashboard**.
+4. Open http://localhost:8501 and log in as `lead@example.com`. You see Payment Platform V2. Click **Open dashboard** or **Ask the AI**.
 5. Log out, then log in as `other@example.com`. You see a different project. Neither user can open the other one's project.
 
 To stop: `docker compose down`. Your data stays saved.
@@ -59,6 +59,23 @@ The owner is the person in Jira's Assignee field. If it is empty, the app uses a
 
 The app reads Jira and GitHub each time you open a dashboard or click **Refresh**. It only reads, and it saves nothing. If one of them does not answer, the page says so, shows a dash instead of a number, and still shows the other one.
 
+## How an AI report is made
+
+1. The app saves your question and starts a background job. The page asks every 2 seconds if the report is ready.
+2. Python reads Jira and GitHub live, and counts the facts.
+3. Every task, open pull request and new commit becomes a piece of **evidence** with an ID, such as E1.
+4. The AI gets the question, the facts and the evidence. It is asked once. It has no tools, so it can only write.
+5. Python checks the reply. It removes every finding and next step that has no proof, that uses an evidence ID which does not exist, or that names a task or pull request which does not exist.
+6. The report, the evidence, the time and the tokens are saved, so you can open it again later.
+
+If the reply has the wrong shape, the app asks one more time and then stops. If Jira or GitHub is off, the report says what is missing.
+
+**What the check cannot do:** it proves that the evidence is real, not that the evidence supports the claim. The short answer has no links of its own. So open the links before you trust a report.
+
+**The AI model.** The default is `gemini-3.5-flash-lite`, which has a free tier. Google may use what you send to its free service, and people may read it. **Use a free key only with made-up data.** To use another Gemini model, change `GEMINI_MODEL` in `.env`. The app sends task names, descriptions and owners, pull request titles, and commit titles. It hides email addresses, and it never sends your keys.
+
+One user can ask 50 questions in 24 hours. `DAILY_QUESTIONS` in `.env` changes this.
+
 ## Compare with the true answers
 
 `evals/questions.json` holds the first 10 test questions and their answers. Three of them, and the task counts, can be checked now. Start the app, then run:
@@ -67,7 +84,15 @@ The app reads Jira and GitHub each time you open a dashboard or click **Refresh*
 python evals/check_facts.py
 ```
 
-The other questions need the AI, which comes in the next phases.
+To ask the AI all 10 questions, 3 times each:
+
+```
+python evals/run_questions.py
+```
+
+The first scores are in `evals/results/phase-3-baseline.md`.
+
+The command writes the answers next to the true answers in `evals/results/latest.md`. Python checks the lists of tasks. Read and score the rest yourself.
 
 ## Check your keys
 
@@ -99,4 +124,5 @@ They use a separate database, so your own data is safe. GitHub also runs them on
 
 - Everyone in a project sees what the shared Jira and GitHub keys can see, even if their own account could not.
 - Login attempts are not limited yet, so do not put the app on the internet. The ports only open on your own computer.
+- If the backend stops while a report is being made, that report fails. Click **Try again**.
 - There is no screen for adding projects or members yet.

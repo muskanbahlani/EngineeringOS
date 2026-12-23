@@ -34,6 +34,9 @@ services:
       JIRA_EMAIL: ${JIRA_EMAIL:-}
       JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      DAILY_QUESTIONS: ${DAILY_QUESTIONS:-50}
       TIME_ZONE: ${TIME_ZONE:-Asia/Kolkata}
     ports:
       - "127.0.0.1:8000:8000"

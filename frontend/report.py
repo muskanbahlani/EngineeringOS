@@ -1,0 +1,107 @@
+"""Draws one AI report. Every link comes from the evidence, never from the AI."""
+
+from datetime import datetime
+
+import streamlit as st
+
+KINDS = {
+    "fact": ("Written in a source", "blue"),
+    "inference": ("Worked out by the AI", "orange"),
+}
+SOURCES = {"jira": "Jira", "github": "GitHub"}
+
+
+def render_report(data: dict) -> None:
+    report = data["report"]
+    evidence = {item["evidence_id"]: item for item in data["evidence"]}
+
+    if data["status"] == "partial":
+        st.warning("This report is not complete, because some data is missing.")
+    show_list(report["missing"])
+
+    # The words of the AI are always shown with st.text. It shows them exactly as
+    # they are, so they cannot add links or pictures to the page.
+    st.subheader("Short answer")
+    st.text(report["answer"])
+
+    st.subheader("Findings")
+    st.caption("Open the links to check each finding.")
+    if not report["findings"]:
+        st.text("There are no findings with proof.")
+    for number, finding in enumerate(report["findings"]):
+        with st.container(border=True):
+            label, color = KINDS[finding["kind"]]
+            st.badge(label, color=color)
+            st.text(finding["claim"])
+            show_proof(finding["evidence_ids"], evidence, f"finding-{number}")
+    if report["removed"]:
+        st.caption(
+            f"Sentences removed because their proof was not real: "
+            f"{len(report['removed'])}"
+        )
+
+    st.subheader("What we could not confirm")
+    show_list(report["not_confirmed"], "The AI did not name anything.")
+
+    st.subheader("Suggested next steps")
+    if not report["next_steps"]:
+        st.text("There are no suggestions.")
+    for number, step in enumerate(report["next_steps"]):
+        with st.container(border=True):
+            st.text(step["action"])
+            show_proof(step["evidence_ids"], evidence, f"step-{number}")
+
+    show_evidence(data["evidence"])
+    st.caption(
+        "An AI wrote this report, and it can be wrong. It read Jira and GitHub, but "
+        "not your documents yet."
+    )
+    st.caption(
+        f"Model: {data['model']}. Time: {data['seconds']:.0f} seconds. "
+        f"AI calls: {data['ai_calls']}. "
+        f"Tokens: {data['tokens_in']:,} in, {data['tokens_out']:,} out."
+    )
+
+
+def show_list(items: list[str], if_empty: str | None = None) -> None:
+    if items:
+        st.text("\n".join(f"• {item}" for item in items))
+    elif if_empty:
+        st.text(if_empty)
+
+
+def show_proof(evidence_ids: list[str], evidence: dict, key: str) -> None:
+    with st.container(horizontal=True, key=key):
+        for evidence_id in dict.fromkeys(evidence_ids):  # removes repeats
+            item = evidence[evidence_id]
+            st.link_button(proof_name(item), item["url"])
+
+
+def proof_name(item: dict) -> str:
+    if item["record_type"] == "pull_request":
+        return f"PR {item['record_id'].removeprefix('#')}"
+    if item["record_type"] == "commit":
+        return f"Commit {item['record_id']}"
+    return item["record_id"]
+
+
+def show_evidence(evidence: list[dict]) -> None:
+    with st.expander(f"Everything the AI could read ({len(evidence)} records)"):
+        st.caption("Saved when you asked. Jira and GitHub may have changed since then.")
+        rows = [
+            {
+                "Record": proof_name(item),
+                "Link": item["url"],
+                "Name": item["title"],
+                "What it said": item["content"],
+                "Last changed": datetime.fromisoformat(
+                    item["source_updated_at"]
+                ).date(),
+            }
+            for item in evidence
+        ]
+        columns = {
+            "Link": st.column_config.LinkColumn(display_text="Open"),
+            "Last changed": st.column_config.DateColumn(format="D MMM YYYY"),
+        }
+        st.dataframe(rows, column_config=columns, hide_index=True, width="stretch")

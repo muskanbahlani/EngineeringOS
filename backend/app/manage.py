@@ -3,6 +3,7 @@
 python -m app.manage demo                   make two demo users and two projects
 python -m app.manage set-password EMAIL     add a user, or change their password
 python -m app.manage facts "PROJECT NAME"   print the live numbers of a project
+python -m app.manage ask "PROJECT NAME" "QUESTION"   print an AI report, not saved
 """
 
 import argparse
@@ -18,6 +19,7 @@ from app.config import settings
 from app.dashboard.service import build_dashboard
 from app.db.models import Project, ProjectMember, User
 from app.db.session import SessionLocal
+from app.investigations.workflow import investigate
 
 MIN_PASSWORD_LENGTH = 12
 
@@ -85,6 +87,11 @@ def main() -> None:
         "facts", help="print the live numbers of a project"
     )
     facts_command.add_argument("project_name")
+    ask_command = commands.add_parser(
+        "ask", help="print an AI report about a project, without saving it"
+    )
+    ask_command.add_argument("project_name")
+    ask_command.add_argument("question")
     args = parser.parse_args()
 
     with SessionLocal() as db:
@@ -94,13 +101,16 @@ def main() -> None:
                 print(f"  {email}   {password}")
             return
 
-        if args.command == "facts":
+        if args.command in ("facts", "ask"):
             query = select(Project).where(Project.name == args.project_name)
             project = db.scalars(query.order_by(Project.id)).first()
             if project is None:
                 sys.exit("There is no project with that name.")
-            dashboard = build_dashboard(project, settings)
-            print(dashboard.model_dump_json(indent=2, ensure_ascii=True))
+            if args.command == "facts":
+                result = build_dashboard(project, settings)
+            else:
+                result = investigate(project, args.question, settings)
+            print(result.model_dump_json(indent=2, ensure_ascii=True))
             return
 
         if "@" not in args.email:

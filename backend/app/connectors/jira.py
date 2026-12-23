@@ -8,7 +8,7 @@ from app.config import Settings
 from app.connectors.http import ApiClient, SourceError
 from app.connectors.models import Issue, IssueDetails, LinkedTask
 
-FIELDS = "summary,status,duedate,assignee,labels,issuelinks,updated"
+FIELDS = "summary,status,duedate,assignee,labels,issuelinks,updated,description"
 STATUS_GROUPS = {"new": "to_do", "indeterminate": "in_progress", "done": "done"}
 OWNER_LABEL = "owner-"
 
@@ -57,6 +57,7 @@ def to_issue(raw: dict[str, Any], site: str) -> Issue:
             status_group=status_group(fields["status"]),
             owner=find_owner(fields),
             due_date=fields.get("duedate"),
+            description=to_plain_text(fields.get("description")).strip(),
             blocked_by=[
                 to_linked_task(link["inwardIssue"])
                 for link in fields.get("issuelinks") or []
@@ -75,6 +76,22 @@ def to_linked_task(raw: dict[str, Any]) -> LinkedTask:
         status=status["name"],
         done=status_group(status) == "done",
     )
+
+
+def to_plain_text(node: dict[str, Any] | None) -> str:
+    """Jira sends a description as a tree of small parts. Keep only the words."""
+    if not node:
+        return ""
+    kind, attributes = node.get("type"), node.get("attrs") or {}
+    if kind == "text":
+        return node["text"]
+    if kind == "hardBreak":
+        return "\n"
+    if kind in ("mention", "emoji", "status"):
+        return attributes.get("text") or ""
+    words = "".join(to_plain_text(child) for child in node.get("content") or [])
+    is_block = kind in ("paragraph", "heading", "codeBlock")
+    return words + "\n" if is_block else words
 
 
 def status_group(status: dict[str, Any]) -> str:

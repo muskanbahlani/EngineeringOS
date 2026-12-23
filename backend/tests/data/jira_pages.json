@@ -17,7 +17,22 @@
             "owner-tech-lead"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Tech Lead. Write down what V2 includes and the planned launch date. Result: see the project plan."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -36,7 +51,22 @@
             "owner-developer-a"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer A. Create the repository and run the tests on every change."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -55,7 +85,22 @@
             "owner-tech-lead"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Tech Lead. Describe the main parts of Payment Platform V2 and how they connect."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -74,7 +119,22 @@
             "owner-developer-a"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer A. Create the empty API with a health check, so other work can start."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -93,7 +153,22 @@
             "owner-developer-a"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer A. Accept a card payment request and save its result."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -112,7 +187,22 @@
             "owner-developer-a"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer A. If the same payment request arrives twice, charge the customer only once."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -131,7 +221,22 @@
             "owner-developer-b"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer B. Design the new ledger tables. This task covers the design only. Approval is tracked in its own task."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -150,7 +255,22 @@
             "owner-developer-c"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer C. Describe how we receive payment status messages from the provider."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -169,7 +289,22 @@
             "owner-tech-lead"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Tech Lead. Compare providers and choose one. Result: ExamplePay, a made-up company."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -188,7 +323,22 @@
             "owner-developer-b"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer B. Replace the first migration plan. Include the approval and rollback rules."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -207,7 +357,22 @@
             "owner-developer-b"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer B. Create a staging database that is close to production. Finished on 26 November 2026."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -284,7 +449,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer B. Move payment records from the old transactions table to the new ledger tables. The migration script is ready. It must not run until the ledger schema is approved."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -323,7 +503,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: No owner. Write the steps to return to the old tables if the migration fails. Nobody has been given this task yet."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -381,7 +576,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Data Lead. The Data Lead reviews and approves the ledger schema. The review on 4 December 2026 ended without approval. The rollback plan is needed first."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -458,7 +668,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer A. Allow a full refund of a payment. Refunds are saved in the new ledger tables, so the migration must finish first."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
@@ -522,7 +747,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer A. Compare our payment records with the bank's records each day. The report reads the new ledger tables."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -561,7 +801,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer C. Receive payment status messages from the provider. The code is written. It needs a code review before it can be merged."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -619,7 +874,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer C. Handle messages that arrive late or more than once. This builds on the webhook receiver code."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -658,7 +928,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Tech Lead. Ask ExamplePay for test keys. Requested on 24 November 2026. Reminders sent on 7 and 14 December 2026. No keys received."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -716,7 +1001,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer C. Accept UPI payments. This cannot be tested without the ExamplePay sandbox keys."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -812,7 +1112,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Tester. Test the full journey: pay by card, pay by UPI, receive the status message, refund."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -851,7 +1166,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer A. Allow a refund of part of a payment. Added on 25 November 2026, after the scope was agreed. No due date has been set."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -870,7 +1200,22 @@
             "owner-developer-a"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Developer A. Some staging tests are slow. This is a small improvement and does not stop other work."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -889,7 +1234,22 @@
             "owner-tech-lead"
           ],
           "issuelinks": [],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Tech Lead. Yearly renewal. This is not needed for the launch."
+                  }
+                ]
+              }
+            ]
+          }
         }
       },
       {
@@ -947,7 +1307,22 @@
               }
             }
           ],
-          "updated": "2026-12-23T21:30:00.000+0530"
+          "updated": "2026-12-23T21:30:00.000+0530",
+          "description": {
+            "type": "doc",
+            "version": 1,
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Owner: Tech Lead. Switch customers to V2. This needs the end-to-end test and the reconciliation report."
+                  }
+                ]
+              }
+            ]
+          }
         }
       }
     ],
