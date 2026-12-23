@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+      - run: pip install -r backend/requirements-dev.txt -r frontend/requirements.txt
+      - name: Code style
+        run: ruff check . && ruff format --check .
+      - name: Backend tests, in the same containers as on a laptop
+        run: docker compose run --rm --build tests
+      - name: Frontend and script tests
+        run: pytest frontend/tests scripts
+      - name: Start the whole app
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs

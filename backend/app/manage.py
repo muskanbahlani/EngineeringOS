@@ -1,0 +1,101 @@
+"""Small commands for you, the owner of the app. There is no public sign-up.
+
+python -m app.manage demo                   make two demo users and two projects
+python -m app.manage set-password EMAIL     add a user, or change their password
+"""
+
+import argparse
+import getpass
+import secrets
+import sys
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.auth.security import hash_password
+from app.db.models import Project, ProjectMember, User
+from app.db.session import SessionLocal
+
+MIN_PASSWORD_LENGTH = 12
+
+DEMO = [
+    {
+        "email": "lead@example.com",
+        "project": {
+            "name": "Payment Platform V2",
+            "jira_project_key": "PAY",
+            "github_repo": "muskanbahlani/payment-platform-v2",
+        },
+    },
+    {
+        "email": "other@example.com",
+        "project": {"name": "Another Team's Project"},
+    },
+]
+
+
+def set_password(db: Session, email: str, password: str) -> User:
+    email = email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        user = User(email=email)
+        db.add(user)
+    user.password_hash = hash_password(password)
+    db.flush()  # sends the row to the database, which gives the user an ID
+    return user
+
+
+def create_demo(db: Session) -> dict[str, str]:
+    """Create the demo data. Running it again only changes the two passwords."""
+    passwords = {}
+    for item in DEMO:
+        password = secrets.token_urlsafe(12)
+        user = set_password(db, item["email"], password)
+        passwords[user.email] = password
+
+        already_there = db.scalar(
+            select(Project.id)
+            .join(ProjectMember, ProjectMember.project_id == Project.id)
+            .where(
+                ProjectMember.user_id == user.id,
+                Project.name == item["project"]["name"],
+            )
+        )
+        if already_there is None:
+            project = Project(**item["project"])
+            db.add(project)
+            db.flush()
+            db.add(ProjectMember(project_id=project.id, user_id=user.id, role="lead"))
+    db.commit()
+    return passwords
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="python -m app.manage")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("demo", help="make two demo users and two projects")
+    password_command = commands.add_parser(
+        "set-password", help="add a user, or change their password"
+    )
+    password_command.add_argument("email")
+    args = parser.parse_args()
+
+    with SessionLocal() as db:
+        if args.command == "demo":
+            print("Demo users are ready. Copy these passwords now:")
+            for email, password in create_demo(db).items():
+                print(f"  {email}   {password}")
+            return
+
+        if "@" not in args.email:
+            sys.exit("That does not look like an email address.")
+        password = getpass.getpass("New password (it stays hidden as you type): ")
+        if len(password) < MIN_PASSWORD_LENGTH:
+            sys.exit(f"Use at least {MIN_PASSWORD_LENGTH} characters.")
+        user = set_password(db, args.email, password)
+        db.commit()
+        print(f"Saved the password for {user.email}.")
+
+
+if __name__ == "__main__":
+    main()
