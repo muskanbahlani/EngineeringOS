@@ -23,6 +23,9 @@ def judge(
 ) -> dict[int, dict[str, str]]:
     """Return the verdict and the reason for each claim number."""
     dashboard = build_dashboard(project, settings)
+    for section in (dashboard.tasks, dashboard.pull_requests, dashboard.commits):
+        if section.state == "failed":
+            raise SourceError(section.message)  # the proof would not be complete
     evidence, _ = collect_evidence(dashboard, read_all_passages(project.id))
     ids = {item.record_id: item.evidence_id for item in evidence}
     findings = []

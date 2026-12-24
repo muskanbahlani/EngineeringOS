@@ -17,19 +17,28 @@ CLAIMS = Path(__file__).parent / "verifier_claims.json"
 SECONDS_BETWEEN_REPORTS = 4  # the free AI allows about 15 requests per minute
 
 
+MAX_TRIES = 4
+SECONDS_BEFORE_NEXT_TRY = 45
+
+
 def judge(project: str, report: dict, options: list[str]) -> dict[str, dict]:
+    """Ask again after a short problem, such as a busy AI or a lost connection."""
     compose = ["docker", "compose", "exec", "-T", "backend"]
     command = [*compose, "python", "-m", "app.manage", "check-claims", *options]
-    result = subprocess.run(
-        [*command, "--", project],
-        input=json.dumps(report),
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        sys.exit(f"Could not check the claims.\n{result.stderr}")
-    return json.loads(result.stdout)
+    for attempt in range(1, MAX_TRIES + 1):
+        result = subprocess.run(
+            [*command, "--", project],
+            input=json.dumps(report),
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            return json.loads(result.stdout)
+        print(f"Try {attempt} failed: {result.stderr.strip()[-300:]}", flush=True)
+        if attempt < MAX_TRIES:
+            time.sleep(SECONDS_BEFORE_NEXT_TRY)
+    sys.exit("Could not check the claims.")
 
 
 def main() -> int:

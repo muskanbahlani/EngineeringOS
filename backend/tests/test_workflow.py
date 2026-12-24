@@ -250,3 +250,6 @@ def test_the_verifier_can_be_tested_alone(db, outside, settings):
     unknown = {"claim": "x", "proof": ["PAY-999"]}
     with pytest.raises(SourceError, match="PAY-999"):
         judge(project, {"answer": claim, "findings": [unknown]}, settings)
+    outside.answers["/_edge/tenant_info"] = httpx.ConnectError("refused")
+    with pytest.raises(SourceError, match="Could not connect to Jira"):
+        judge(project, {"answer": claim, "findings": [claim]}, settings)

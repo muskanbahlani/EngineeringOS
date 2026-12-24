@@ -1,3 +1,5 @@
+from subprocess import CompletedProcess
+
 import check_verifier
 
 
@@ -18,3 +20,17 @@ def test_verdicts_are_counted(monkeypatch, capsys):
     assert "False claims: 14. Removed: 10." in shown
     assert "Not judged: 4." in shown
     assert "true claim was not_supported: PAY-14 is blocked by PAY-13." in shown
+
+
+def test_a_short_problem_is_tried_again(monkeypatch, capsys):
+    answers = [
+        CompletedProcess([], 1, "", "Could not connect to Jira."),
+        CompletedProcess([], 0, '{"0": {}}', ""),
+    ]
+    monkeypatch.setattr(
+        check_verifier.subprocess, "run", lambda *_, **__: answers.pop(0)
+    )
+    monkeypatch.setattr(check_verifier.time, "sleep", lambda _: None)
+
+    assert check_verifier.judge("P", {}, []) == {"0": {}}
+    assert "Could not connect to Jira." in capsys.readouterr().out
