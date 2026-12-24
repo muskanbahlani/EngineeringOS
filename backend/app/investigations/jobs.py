@@ -23,12 +23,25 @@ def run_investigation(investigation_id: int) -> None:
 
     # The slow part. It holds no database connection.
     try:
-        save_result(investigation_id, investigate(project, question, settings))
+        result = investigate(
+            project,
+            question,
+            settings,
+            on_step=lambda step: save_step(investigation_id, step),
+        )
+        save_result(investigation_id, result)
     except Exception:
         # Whatever happens, never leave the page waiting for a job that has stopped.
         logger.exception("Investigation %d failed", investigation_id)
         error = "Something went wrong in the app. Look at its logs."
         save_result(investigation_id, Result(status="failed", error=error))
+
+
+def save_step(investigation_id: int, step: str) -> None:
+    """The page shows this while the user waits."""
+    with SessionLocal() as db:
+        db.get_one(Investigation, investigation_id).step = step
+        db.commit()
 
 
 def save_result(investigation_id: int, result: Result) -> None:

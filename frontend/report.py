@@ -9,6 +9,12 @@ KINDS = {
     "fact": ("Written in a source", "blue"),
     "inference": ("Worked out by the AI", "orange"),
 }
+CHECKS = {
+    "supported": ("Proof checked", "green"),
+    "weak": ("Weak proof", "yellow"),
+    "not_checked": ("Proof not checked", "gray"),
+}
+SOURCES = {"github": "GitHub", "documents": "your documents"}
 
 
 def render_report(data: dict) -> None:
@@ -18,6 +24,12 @@ def render_report(data: dict) -> None:
     if data["status"] == "partial":
         st.warning("This report is not complete, because some data is missing.")
     show_list(report["missing"])
+
+    if report["second_check"] == "failed":
+        st.info(
+            "The AI was too busy to check its own proof this time. Open the proof "
+            "yourself, or ask again."
+        )
 
     # The words of the AI are always shown with st.text. It shows them exactly as
     # they are, so they cannot add links or pictures to the page.
@@ -31,7 +43,11 @@ def render_report(data: dict) -> None:
     for number, finding in enumerate(report["findings"]):
         with st.container(border=True):
             label, color = KINDS[finding["kind"]]
-            st.badge(label, color=color)
+            with st.container(horizontal=True):
+                st.badge(label, color=color)
+                if report["second_check"] != "off":
+                    check, check_color = CHECKS[finding["check"]]
+                    st.badge(check, color=check_color)
             st.text(finding["claim"])
             show_proof(finding["evidence_ids"], evidence, f"finding-{number}")
     if report["removed"]:
@@ -51,6 +67,7 @@ def render_report(data: dict) -> None:
             st.text(step["action"])
             show_proof(step["evidence_ids"], evidence, f"step-{number}")
 
+    show_work(report)
     show_evidence(data["evidence"])
     st.caption(
         "An AI wrote this report, and it can be wrong. It read Jira, GitHub and "
@@ -61,6 +78,31 @@ def render_report(data: dict) -> None:
         f"AI calls: {data['ai_calls']}. "
         f"Tokens: {data['tokens_in']:,} in, {data['tokens_out']:,} out."
     )
+
+
+def show_work(report: dict) -> None:
+    """How the report was made: the plan, and what the second check found."""
+    plan = report["plan"]
+    if plan is None:  # a report from before the AI made plans
+        return
+    with st.expander("How the AI made this report"):
+        sources = ["Jira", *(SOURCES[name] for name in plan["sources"])]
+        st.text(f"1. It planned to read: {', '.join(sources)}.")
+        if plan["search_phrases"]:
+            st.text("It searched your documents for:")
+            show_list(plan["search_phrases"])
+        if plan["points"]:
+            st.text("It decided that a full answer needs:")
+            show_list(plan["points"])
+        st.text("2. It wrote the report.")
+        if report["second_check"] == "done":
+            st.text("3. It read the proof of each sentence again.")
+        if report["rewritten"]:
+            st.text("4. The check found a problem, so it wrote the report again.")
+        if report["not_supported"]:
+            st.text("Sentences removed, because the proof did not support them:")
+            for item in report["not_supported"]:
+                st.text(f"• {item['claim']}\n   Why: {item['reason']}")
 
 
 def show_list(items: list[str], if_empty: str | None = None) -> None:

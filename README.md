@@ -2,7 +2,7 @@
 
 A web app that answers "Why is my engineering project delayed?", with links to proof. It reads Jira, GitHub and your project documents.
 
-**Where it is now:** Phase 4, the first complete version. You can log in, see a live dashboard, add documents, and ask the AI a question about your project.
+**Where it is now:** Phase 5. You can log in, see a live dashboard, add documents, and ask the AI a question about your project. The AI now plans first, writes, and then checks its own proof.
 
 ## The parts
 
@@ -87,16 +87,29 @@ To test the search alone, without the big AI: `python evals/check_retrieval.py`.
 
 ## How an AI report is made
 
-1. The app saves your question and starts a background job. The page asks every 2 seconds if the report is ready.
-2. Python reads Jira and GitHub live, counts the facts, and searches the documents.
-3. Every task, open pull request, new commit and matching document part becomes a piece of **evidence** with an ID, such as E1.
-4. The AI gets the question, the facts and the evidence. It is asked once. It has no tools, so it can only write.
-5. Python checks the reply. It removes every finding and next step that has no proof, that uses an evidence ID which does not exist, or that names a task or pull request which does not exist.
-6. The report, the evidence, the time and the tokens are saved, so you can open it again later.
+The app saves your question and starts a background job. The job is a **workflow**: small steps in a fixed order. The library **LangGraph** runs them. The page shows which step is running.
 
-If the reply has the wrong shape, the app asks one more time and then stops. If Jira, GitHub or the document search is off, the report says what is missing.
+```
+Planner --> Collect --> Analyst --> Check IDs --> Verifier --> Report
+                           ^                         |
+                           |____ once at most _______|
+```
 
-**What the check cannot do:** it proves that the evidence is real, not that the evidence supports the claim. The short answer has no links of its own. So open the proof before you trust a report.
+| Step | AI? | What it does |
+|---|---|---|
+| Planner | Yes | Reads your question. Chooses if GitHub and the documents are needed, writes up to 3 search phrases, and lists what a full answer must cover. |
+| Collect | No | Reads Jira, GitHub and the documents, and counts the facts. Every record becomes a piece of **evidence** with an ID, such as E1. |
+| Analyst | Yes | Writes the report from the facts and the evidence. |
+| Check IDs | No | Removes every finding and next step that has no proof, that uses an evidence ID which does not exist, or that names a task or pull request which does not exist. |
+| Verifier | Yes | Reads the short answer and every finding again, next to its own proof. It says: supported, weak or not supported. |
+
+If the Verifier does not accept a sentence, the Analyst writes the report one more time and the Verifier checks it again. Sentences that still fail are removed. "Weak" ones stay, with a label. Open **How the AI made this report** under a report to see the plan and what was removed.
+
+- **The AI has no tools.** It can only write text. Jira is always read, whatever the Planner says.
+- **Limits:** at most 6 AI calls and about 4 minutes for one question.
+- **If something is off:** without the Planner, the app reads everything. Without the Verifier, you still get the report, and it says that the proof was not checked. If Jira, GitHub or the document search is off, the report says what is missing.
+
+**What the check cannot do:** the Verifier is an AI too, so it can miss a mistake or reject a right sentence. It does not check the suggested next steps, and it does not look for facts that the report forgot. So open the proof before you trust a report.
 
 **The AI model.** The default is `gemini-3.5-flash-lite`, which has a free tier. Google may use what you send to its free service, and people may read it. **Use a free key only with made-up data.** To use another Gemini model, change `GEMINI_MODEL` in `.env`. The app sends task names, descriptions and owners, pull request titles, commit titles, and the parts of your documents that match. It hides email addresses and the common kinds of secret keys, and it never sends your own keys.
 
@@ -116,9 +129,19 @@ To ask the AI all 10 questions, 3 times each:
 python evals/run_questions.py
 ```
 
+`evals/new_questions.json` holds 10 more. They were written before Phase 5 was built, to compare it with Phase 4 in a fair way. You can turn AI steps off, or use another Gemini model:
+
+```
+python evals/run_questions.py --questions new_questions --without planner --without verifier --name old-version
+```
+
 The scores are in `evals/results/`: `phase-3-baseline.md` without documents, and `phase-4-documents.md` with them.
 
 The command writes the answers next to the true answers in `evals/results/latest.md`. Python checks the lists of tasks. Read and score the rest yourself.
+
+## See what each AI step did
+
+**LangSmith** is a website that can keep a recording (a **trace**) of every AI step: what it got, what it wrote, and how long it took. It is off by default. To use it, make a free account at smith.langchain.com, put `LANGSMITH_TRACING=true` and your `LANGSMITH_API_KEY` in `.env`, and start the app again. It sends the same project text that Gemini gets, and links to your Jira and GitHub, to another company. It never sends your keys.
 
 ## Check your keys
 

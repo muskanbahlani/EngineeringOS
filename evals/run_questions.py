@@ -2,8 +2,12 @@
 
 Start the app, then run this in the main folder:  python evals/run_questions.py
 
-It uses the real AI: 10 questions x 3 times = at least 30 requests. The answers go to
-evals/results/. Python scores the lists of tasks. A person must score the rest.
+It uses the real AI: 10 questions x 3 times, with 3 to 6 requests for each answer. The
+answers go to evals/results/. Python scores the lists of tasks. A person must score the
+rest.
+
+To compare versions, turn AI steps off or use another model:
+    python evals/run_questions.py --questions new_questions --without planner
 """
 
 import argparse
@@ -16,13 +20,14 @@ from pathlib import Path
 
 FOLDER = Path(__file__).parent
 QUESTIONS = FOLDER / "questions.json"
-# The free AI allows about 15 requests per minute, and one question can need two.
-SECONDS_BETWEEN_QUESTIONS = 8
+# The free AI allows about 15 requests per minute.
+SECONDS_FOR_EACH_AI_CALL = 5
 
 
-def ask(project: str, question: str) -> dict:
+def ask(project: str, question: str, options: list[str]) -> dict:
     compose = ["docker", "compose", "exec", "-T", "backend"]
-    command = [*compose, "python", "-m", "app.manage", "ask", project, question]
+    command = [*compose, "python", "-m", "app.manage", "ask", *options]
+    command += ["--", project, question]
     result = subprocess.run(command, check=False, capture_output=True, text=True)
     if result.returncode != 0:
         sys.exit(f"Could not ask. Is the app running?\n{result.stderr}")
@@ -82,12 +87,17 @@ def to_text(question: dict, runs: list[dict]) -> str:
             lines += [f"- Document check: {document}"]
         for finding in report["findings"]:
             proof = ", ".join(records[i] for i in finding["evidence_ids"])
-            lines.append(f"- ({finding['kind']}) {finding['claim']} [{proof}]")
+            label = f"{finding['kind']}, {finding['check']}"
+            lines.append(f"- ({label}) {finding['claim']} [{proof}]")
         for name, items in (
             ("Next step", [step["action"] for step in report["next_steps"]]),
             ("Not confirmed", report["not_confirmed"]),
             ("Missing", report["missing"]),
             ("Removed by our check", report["removed"]),
+            (
+                "Removed by the Verifier",
+                [f"{i['claim']} ({i['reason']})" for i in report["not_supported"]],
+            ),
         ):
             lines += [f"- {name}: {item}" for item in items]
     return "\n".join(lines) + "\n"
@@ -97,9 +107,20 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--times", type=int, default=3, help="runs of each question")
     parser.add_argument("--name", default="latest", help="name of the result files")
+    parser.add_argument(
+        "--questions", default="questions", choices=["questions", "new_questions"]
+    )
+    parser.add_argument(
+        "--without", action="append", choices=["planner", "verifier"], default=[]
+    )
+    parser.add_argument("--model", help="use another Gemini model")
     args = parser.parse_args()
+    options = [f"--without={step}" for step in args.without]
+    if args.model:
+        options.append(f"--model={args.model}")
 
-    expected = json.loads(QUESTIONS.read_text(encoding="utf-8"))
+    path = QUESTIONS.with_stem(args.questions)
+    expected = json.loads(path.read_text(encoding="utf-8"))
     questions = expected["questions"]
     runs: dict[int, list[dict]] = {question["id"]: [] for question in questions}
     results = FOLDER / "results"
@@ -108,7 +129,7 @@ def main() -> int:
     for turn in range(1, args.times + 1):
         for question in questions:
             started = time.monotonic()
-            result = ask(expected["project"], question["question"])
+            result = ask(expected["project"], question["question"], options)
             runs[question["id"]].append(result)
             failed += result["report"] is None
             checks = [check_ids(question, result), check_document(question, result)]
@@ -120,7 +141,8 @@ def main() -> int:
             # Save after every answer, so nothing is lost if something stops.
             data = json.dumps(runs, indent=1, ensure_ascii=False)
             (results / f"{args.name}.json").write_text(data, encoding="utf-8")
-            wait = SECONDS_BETWEEN_QUESTIONS - (time.monotonic() - started)
+            wait = SECONDS_FOR_EACH_AI_CALL * max(1, result["ai_calls"])
+            wait -= time.monotonic() - started
             time.sleep(max(0, wait))
 
     texts = [to_text(question, runs[question["id"]]) for question in questions]
@@ -131,8 +153,10 @@ def main() -> int:
     seconds = sorted(run["seconds"] for run in everything)
     print(f"\nFailed: {failed} of {len(everything)}")
     print(f"Time: middle {seconds[len(seconds) // 2]} s, slowest {seconds[-1]} s")
-    for name in ("tokens_in", "tokens_out"):
-        print(f"Average {name}: {sum(r[name] for r in everything) // len(everything)}")
+    for name in ("tokens_in", "tokens_out", "ai_calls"):
+        print(
+            f"Average {name}: {sum(r[name] for r in everything) / len(everything):.1f}"
+        )
     print(f"Read the answers in {path}")
     return 1 if failed else 0
 

@@ -47,6 +47,7 @@ class InvestigationSummary(BaseModel):
 
 
 class InvestigationOut(InvestigationSummary):
+    step: str | None
     error: str | None
     report: Report | None
     model: str | None

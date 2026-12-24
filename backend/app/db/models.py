@@ -153,6 +153,8 @@ class Investigation(Base):
     question: Mapped[str] = mapped_column(Text)
     # "partial" means the report is ready, but a source could not be read.
     status: Mapped[str] = mapped_column(String(20), server_default="queued")
+    # What the job is doing now, for example "analyst".
+    step: Mapped[str | None] = mapped_column(String(20))
     error: Mapped[str | None] = mapped_column(Text)
     report: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
 

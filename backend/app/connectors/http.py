@@ -24,9 +24,11 @@ class ApiClient:
     max_tries = MAX_TRIES
     first_wait = 0.5  # seconds before the second try. The next wait is twice as long.
 
-    def __init__(self, name: str, **client_options: Any) -> None:
+    def __init__(
+        self, name: str, max_seconds: float | None = None, **client_options: Any
+    ) -> None:
         self.name = name
-        self._deadline = time.monotonic() + self.total_seconds
+        self._deadline = time.monotonic() + (max_seconds or self.total_seconds)
         self._client = httpx.Client(follow_redirects=True, **client_options)
 
     def __enter__(self) -> "ApiClient":

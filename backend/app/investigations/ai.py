@@ -7,6 +7,7 @@ data or change anything.
 from typing import Any
 
 import httpx
+from langsmith import traceable
 from pydantic import BaseModel
 
 from app.config import Settings
@@ -45,8 +46,20 @@ class GeminiClient(ApiClient):
         return super()._explain(response)
 
 
+def hide_settings(inputs: dict[str, Any]) -> dict[str, Any]:
+    """The settings hold keys and the database password. Never send them to a trace."""
+    return {name: value for name, value in inputs.items() if name != "settings"}
+
+
+# If tracing is on in the .env file, LangSmith gets a recording of each call.
+@traceable(run_type="llm", name="Gemini", process_inputs=hide_settings)
 def ask_ai(
-    instructions: str, data: str, schema: dict[str, Any], settings: Settings
+    instructions: str,
+    data: str,
+    schema: dict[str, Any],
+    settings: Settings,
+    max_seconds: float = GeminiClient.total_seconds,
+    thinking: str = "MEDIUM",
 ) -> AiReply:
     key = settings.gemini_api_key.get_secret_value().strip()
     if not key:
@@ -56,7 +69,7 @@ def ask_ai(
         "contents": [{"role": "user", "parts": [{"text": data}]}],
         "generationConfig": {
             "maxOutputTokens": MAX_OUTPUT_TOKENS,
-            "thinkingConfig": {"thinkingLevel": "MEDIUM"},
+            "thinkingConfig": {"thinkingLevel": thinking},
             # The answer must be JSON in this shape.
             "responseFormat": {
                 "text": {"mimeType": "APPLICATION_JSON", "schema": schema}
@@ -65,7 +78,7 @@ def ask_ai(
         "store": False,  # do not keep a copy in the logs of the Google account
     }
     headers = {"x-goog-api-key": key}
-    with GeminiClient("Gemini", base_url=API, headers=headers) as api:
+    with GeminiClient("Gemini", max_seconds, base_url=API, headers=headers) as api:
         answer = api.post_json(f"models/{settings.gemini_model}:generateContent", body)
     return read_reply(answer)
 
