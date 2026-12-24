@@ -40,12 +40,14 @@ REPORT = {
     "evidence": [EVIDENCE],
     "report": {
         "answer": "The schema is not approved. ![x](https://bad.example/x.png)",
+        "answer_why_weak": None,
         "findings": [
             {
                 "claim": "PAY-14 is blocked.",
                 "kind": "fact",
                 "evidence_ids": ["E1"],
                 "check": "supported",
+                "why_weak": None,
             }
         ],
         "next_steps": [],
@@ -209,12 +211,14 @@ def test_a_document_shows_the_part_that_was_read(backend):
         "kind": "fact",
         "evidence_ids": ["E2"],
         "check": "weak",
+        "why_weak": "It does not name a person.",
     }
     backend.new_report["report"]["findings"] += [claim, claim]
     page = open_ask_page()
     click(page, "Ask")
 
     assert texts(page).count("The Data Lead must approve.") == 2
+    assert texts(page).count("The check says: It does not name a person.") == 2
     assert "Ledger Schema Design | 20 November 2026" in texts(page)
     assert list(page.dataframe[0].value["Record"])[1] == "design.pdf, page 3"
 
@@ -230,6 +234,14 @@ def test_how_the_report_was_made(backend):
     assert "it wrote the report again" in shown
     assert "Ana is late.\n   Why: Nobody says so." in shown
     assert any("Proof checked" in badge.value for badge in page.markdown)
+
+
+def test_weak_short_answer(backend):
+    backend.new_report["report"]["answer_why_weak"] = "No source names a cause."
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert "The check says: No source names a cause." in texts(page)
 
 
 def test_report_without_a_second_check(backend):

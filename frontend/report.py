@@ -35,6 +35,9 @@ def render_report(data: dict) -> None:
     # they are, so they cannot add links or pictures to the page.
     st.subheader("Short answer")
     st.text(report["answer"])
+    if report["answer_why_weak"]:
+        st.badge("Weak proof", color="yellow")
+        st.text(f"The check says: {report['answer_why_weak']}")
 
     st.subheader("Findings")
     st.caption("Open the proof under each finding to check it.")
@@ -49,6 +52,8 @@ def render_report(data: dict) -> None:
                     check, check_color = CHECKS[finding["check"]]
                     st.badge(check, color=check_color)
             st.text(finding["claim"])
+            if finding["why_weak"]:
+                st.text(f"The check says: {finding['why_weak']}")
             show_proof(finding["evidence_ids"], evidence, f"finding-{number}")
     if report["removed"]:
         st.caption(

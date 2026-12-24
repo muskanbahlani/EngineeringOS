@@ -23,6 +23,7 @@ ANSWER_REMOVED = (
 class CheckedFinding(Finding):
     # What the Verifier said about the proof of this claim.
     check: Literal["supported", "weak", "not_checked"] = "not_checked"
+    why_weak: str | None = None
 
 
 class Rejected(BaseModel):
@@ -44,6 +45,8 @@ class Report(BaseModel):
     plan: Plan | None = None
     # "off" means that nobody asked for a second check.
     second_check: Literal["done", "failed", "off"] = "off"
+    # Set if the short answer goes further than its proof.
+    answer_why_weak: str | None = None
     # Sentences that the Verifier did not accept. They are not in the report.
     not_supported: list[Rejected] = []
     rewritten: bool = False

@@ -87,12 +87,14 @@ def build_parts(
 def apply_checks(report: Report, checks: Checks) -> Report:
     """Remove what is not supported, and mark the rest."""
     by_number = {check.claim_number: check for check in checks.checks}
-    answer, findings, rejected = report.answer, [], []
+    answer, why_weak, findings, rejected = report.answer, None, [], []
 
     check = by_number.get(SHORT_ANSWER)
     if check and check.verdict == "not_supported":
         rejected.append(Rejected(claim=answer, reason=check.reason))
         answer = ANSWER_NOT_SUPPORTED
+    elif check and check.verdict == "weak":
+        why_weak = check.reason
 
     for number, finding in enumerate(report.findings, start=1):
         check = by_number.get(number)
@@ -101,10 +103,13 @@ def apply_checks(report: Report, checks: Checks) -> Report:
         elif check.verdict == "not_supported":
             rejected.append(Rejected(claim=finding.claim, reason=check.reason))
         else:
-            findings.append(finding.model_copy(update={"check": check.verdict}))
+            reason = check.reason if check.verdict == "weak" else None
+            update = {"check": check.verdict, "why_weak": reason}
+            findings.append(finding.model_copy(update=update))
     return report.model_copy(
         update={
             "answer": answer,
+            "answer_why_weak": why_weak,
             "findings": findings,
             "not_supported": rejected,
             "second_check": "done",

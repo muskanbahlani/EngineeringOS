@@ -31,7 +31,7 @@ def finding(claim, *evidence_ids, kind="fact"):
 
 def checked(*findings, check="supported"):
     """What a finding looks like in the report, after the Verifier has read it."""
-    return [{**item, "check": check} for item in findings]
+    return [{**item, "check": check, "why_weak": None} for item in findings]
 
 
 REPLY = {

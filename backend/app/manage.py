@@ -5,6 +5,7 @@ python -m app.manage set-password EMAIL     add a user, or change their password
 python -m app.manage facts "PROJECT NAME"   print the live numbers of a project
 python -m app.manage ask "PROJECT NAME" "QUESTION"   print an AI report, not saved
 python -m app.manage search "PROJECT NAME" "TEXT"    print the closest document parts
+python -m app.manage check-claims "PROJECT NAME" < FILE   let the Verifier judge claims
 python -m app.manage add-document "PROJECT NAME" FILE_NAME < FILE   add a document
 """
 
@@ -28,6 +29,7 @@ from app.documents.extract import DocumentError
 from app.documents.search import search
 from app.documents.service import DuplicateError, add_document, index_document
 from app.investigations.document_search import FOR_THE_QUESTION
+from app.investigations.judge import judge
 from app.investigations.workflow import OPTIONAL_STEPS, investigate
 
 MIN_PASSWORD_LENGTH = 12
@@ -128,6 +130,11 @@ def main() -> None:
     )
     search_command.add_argument("project_name")
     search_command.add_argument("text")
+    claims_command = commands.add_parser(
+        "check-claims", help="let the Verifier judge claims from evals/, sent with <"
+    )
+    claims_command.add_argument("project_name")
+    claims_command.add_argument("--model", help="use another Gemini model")
     document_command = commands.add_parser(
         "add-document", help="add a document. Send the file itself with <"
     )
@@ -149,6 +156,16 @@ def main() -> None:
                 sys.exit("There is no project with that name.")
             if args.command == "add-document":
                 print(add_file(db, project, args.filename, sys.stdin.buffer.read()))
+                return
+            if args.command == "check-claims":
+                chosen = settings.model_copy(
+                    update={"gemini_model": args.model or settings.gemini_model}
+                )
+                try:
+                    verdicts = judge(project, json.load(sys.stdin), chosen)
+                except SourceError as error:
+                    sys.exit(str(error))
+                print(json.dumps(verdicts))
                 return
             if args.command == "search":
                 try:

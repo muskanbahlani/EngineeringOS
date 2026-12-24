@@ -5,9 +5,11 @@ import pytest
 from conftest import checks, read_part
 from langchain_core.tracers.run_collector import RunCollectorCallbackHandler
 
+from app.connectors.http import SourceError
 from app.db.models import Project
 from app.investigations import workflow
 from app.investigations.ai import hide_settings
+from app.investigations.judge import judge
 from app.investigations.verifier import ANSWER_NOT_SUPPORTED
 from app.investigations.workflow import MAX_AI_CALLS, investigate
 
@@ -109,7 +111,17 @@ def test_weak_and_forgotten_claims_stay_and_are_marked(run, outside):
         (GOOD["claim"], "weak"),
         (BAD["claim"], "not_checked"),
     ]
+    assert result.report.findings[0].why_weak == "The proof says so."
     assert not result.report.rewritten
+
+
+def test_weak_short_answer_stays_with_the_reason(run, outside):
+    outside.ai_says(checks({0: "weak"}), step="verifier")
+
+    report = run().report
+
+    assert report.answer == REPLY["answer"]
+    assert report.answer_why_weak == "The proof says so."
 
 
 def test_a_bad_claim_is_written_again(run, outside):
@@ -219,3 +231,22 @@ def test_a_trace_holds_no_secrets(run, monkeypatch):
     for secret in ("secret-", "local-only", "me@example.com"):
         assert secret not in text
     assert hide_settings({"data": "x", "settings": "secret-"}) == {"data": "x"}
+
+
+def test_the_verifier_can_be_tested_alone(db, outside, settings):
+    project = Project(name="P", jira_project_key="PAY", github_repo="acme/payments")
+    db.add(project)
+    db.commit()
+    outside.ai_says(checks({0: "supported", 1: "weak"}), step="verifier")
+    claim = {"claim": "It is blocked.", "proof": ["PAY-14"]}
+
+    verdicts = judge(
+        project, {"answer": {"claim": "It waits."}, "findings": [claim]}, settings
+    )
+
+    assert [verdicts[number]["verdict"] for number in (0, 1)] == ["supported", "weak"]
+    [request] = outside.ai_requests("verifier")
+    assert [e["record"] for e in read_part(request, "evidence")] == ["PAY-14"]
+    unknown = {"claim": "x", "proof": ["PAY-999"]}
+    with pytest.raises(SourceError, match="PAY-999"):
+        judge(project, {"answer": claim, "findings": [unknown]}, settings)
