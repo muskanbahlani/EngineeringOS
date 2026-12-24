@@ -175,3 +175,26 @@ def test_go_to_the_dashboard_and_back(backend):
     click(page, "All projects")
 
     assert page.title[0].value == "Your projects"
+
+
+def test_a_document_shows_the_part_that_was_read(backend):
+    passage = {
+        "evidence_id": "E2",
+        "source": "document",
+        "record_type": "passage",
+        "record_id": "design.pdf, page 3",
+        "title": "Ledger Schema Design | 20 November 2026",
+        "content": "The Data Lead must approve.",
+        "url": None,
+        "source_updated_at": None,
+    }
+    backend.new_report["evidence"].append(passage)
+    # Two findings with the same proof: both must show it.
+    claim = {"claim": "Approval is needed.", "kind": "fact", "evidence_ids": ["E2"]}
+    backend.new_report["report"]["findings"] += [claim, claim]
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert texts(page).count("The Data Lead must approve.") == 2
+    assert "Ledger Schema Design | 20 November 2026" in texts(page)
+    assert list(page.dataframe[0].value["Record"])[1] == "design.pdf, page 3"

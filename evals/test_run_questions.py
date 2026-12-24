@@ -57,3 +57,20 @@ def test_all_questions_are_asked_and_saved(monkeypatch, tmp_path, capsys):
     assert text.count("### Run 2: ") == 10
     assert "- (fact) It waits. [PAY-14]" in text
     assert "Failed: 0 of 20" in capsys.readouterr().out
+
+
+def test_document_check():
+    question = QUESTIONS[2]  # wants page 3 of the schema design
+    result = answer("It waits.")
+    assert "was not found" in run_questions.check_document(question, result)
+
+    page = {
+        "evidence_id": "E2",
+        "record_id": "03-ledger-schema-design.pdf, page 3",
+    }
+    result["evidence"].append(page)
+    assert "but not used" in run_questions.check_document(question, result)
+
+    result["report"]["findings"][0]["evidence_ids"].append("E2")
+    assert "found and used" in run_questions.check_document(question, result)
+    assert run_questions.check_document(QUESTIONS[0], result) is None

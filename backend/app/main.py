@@ -7,6 +7,8 @@ from sqlalchemy import text
 from app.auth.routes import router as auth_router
 from app.dashboard.routes import router as dashboard_router
 from app.db.session import DbSession
+from app.documents.routes import router as documents_router
+from app.documents.service import fail_unfinished_documents
 from app.investigations.jobs import fail_unfinished_jobs
 from app.investigations.routes import router as investigations_router
 from app.projects.routes import router as projects_router
@@ -16,6 +18,7 @@ from app.projects.routes import router as projects_router
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Jobs run inside this program, so a restart has stopped them all.
     fail_unfinished_jobs()
+    fail_unfinished_documents()
     yield
 
 
@@ -23,6 +26,7 @@ app = FastAPI(title="EngineeringOS", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(projects_router)
 app.include_router(dashboard_router)
+app.include_router(documents_router)
 app.include_router(investigations_router)
 
 

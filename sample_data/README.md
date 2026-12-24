@@ -5,7 +5,7 @@ A made-up late project that EngineeringOS will study. All people and companies a
 | Folder | What is inside |
 |---|---|
 | `jira/tasks.csv` | 25 tasks to import into Jira |
-| `documents/` | 11 short project documents, to upload into the app later |
+| `documents/` | 11 short project documents. Add them with `python scripts/load_sample_documents.py`. |
 
 The true answers are in `evals/answer-sheet.md`. Never upload that file into the app.
 

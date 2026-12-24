@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # The most questions one user can ask in 24 hours. It stops surprise costs.
     daily_questions: int = Field(default=50, ge=0)
 
+    # The container that turns text into numbers, for the document search.
+    embeddings_url: str = "http://embeddings:8080"
+
     # Decides when a new day starts, for example to know if a task is overdue.
     time_zone: str = "UTC"
 

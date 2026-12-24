@@ -6,6 +6,7 @@ from datetime import datetime
 import httpx
 import streamlit as st
 from dashboard import render_dashboard
+from documents import render_documents, render_upload
 from report import render_report
 
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
@@ -97,9 +98,12 @@ def forget_dashboard() -> None:
 
 def show_dashboard() -> None:
     project = st.session_state.project
-    back, ask, refresh, _ = st.columns([1, 1, 1, 2])
+    back, ask, documents, refresh, _ = st.columns([1, 1, 1, 1, 1])
     back.button("All projects", on_click=close_project, width="stretch")
     ask.button("Ask the AI", on_click=open_page, args=["ask"], width="stretch")
+    documents.button(
+        "Documents", on_click=open_page, args=["documents"], width="stretch"
+    )
     refresh.button("Refresh", on_click=forget_dashboard, width="stretch")
 
     # Streamlit runs this file again after every click. Keep the data, so that
@@ -120,10 +124,13 @@ def show_dashboard() -> None:
 def show_ask_page() -> None:
     project = st.session_state.project
     path = f"/projects/{project['id']}/investigations"
-    back, dashboard, _ = st.columns([1, 1, 3])
+    back, dashboard, documents, _ = st.columns([1, 1, 1, 2])
     back.button("All projects", on_click=close_project, width="stretch")
     dashboard.button(
         "Dashboard", on_click=open_page, args=["dashboard"], width="stretch"
+    )
+    documents.button(
+        "Documents", on_click=open_page, args=["documents"], width="stretch"
     )
 
     st.title("Ask the AI")
@@ -143,6 +150,58 @@ def show_ask_page() -> None:
     show_history(response.json())
     if st.session_state.get("report_id"):
         show_report(path)
+
+
+def show_documents_page() -> None:
+    project = st.session_state.project
+    path = f"/projects/{project['id']}/documents"
+    back, dashboard, ask, _ = st.columns([1, 1, 1, 2])
+    back.button("All projects", on_click=close_project, width="stretch")
+    dashboard.button(
+        "Dashboard", on_click=open_page, args=["dashboard"], width="stretch"
+    )
+    ask.button("Ask the AI", on_click=open_page, args=["ask"], width="stretch")
+
+    st.title("Documents")
+    st.text(project["name"])
+    st.caption(
+        "The AI can use the text of these files in its reports. Pictures are not read."
+    )
+
+    def upload(name: str, data: bytes) -> str | None:
+        response = call_with_login(
+            "POST", path, files={"file": (name, data)}, timeout=60
+        )
+        if response.status_code in (403, 404, 409, 422):
+            detail = response.json()["detail"]
+            return detail if isinstance(detail, str) else "This file cannot be used."
+        response.raise_for_status()
+        return None
+
+    def delete(document_id: int) -> None:
+        # 404 means that it is already gone, which is what the user wanted.
+        call_backend("DELETE", f"{path}/{document_id}")
+
+    can_change = project["role"] in ("member", "lead")
+    if can_change:
+        render_upload(upload)
+    response = get_with_login(path)
+    if response.status_code == 404:
+        st.error("You cannot open this project any more.")
+        return
+    response.raise_for_status()
+    documents = response.json()
+    render_documents(documents, can_change, delete)
+
+    if any(document["status"] == "processing" for document in documents):
+        # Look every 2 seconds if a file is ready, and then draw the page again.
+        @st.fragment(run_every=2)
+        def wait() -> None:
+            response = get_with_login(path)
+            if response.status_code != 200 or response.json() != documents:
+                st.rerun()
+
+        wait()
 
 
 def start_report(path: str, question: str) -> bool:
@@ -202,7 +261,10 @@ def show_report(path: str) -> None:
         def wait() -> None:
             if load()["status"] not in ("queued", "running"):
                 st.rerun()
-            st.info("Reading Jira and GitHub, then asking the AI. Please wait.")
+            st.info(
+                "Reading Jira, GitHub and your documents, then asking the AI. "
+                "Please wait."
+            )
 
         wait()
         return
@@ -250,6 +312,12 @@ def show_projects() -> None:
                     on_click=open_project,
                     args=[project, "ask"],
                 )
+                st.button(
+                    "Documents",
+                    key=f"documents-{project['id']}",
+                    on_click=open_project,
+                    args=[project, "documents"],
+                )
 
 
 # The dashboard has tables, so it uses the full width of the window.
@@ -260,6 +328,8 @@ if "token" in st.session_state:
     show_sidebar()
     if "project" in st.session_state and st.session_state.page == "ask":
         show_ask_page()
+    elif "project" in st.session_state and st.session_state.page == "documents":
+        show_documents_page()
     elif "project" in st.session_state:
         show_dashboard()
     else:

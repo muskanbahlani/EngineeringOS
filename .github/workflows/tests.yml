@@ -11,7 +11,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -25,9 +25,14 @@ jobs:
       - name: Backend tests, in the same containers as on a laptop
         run: docker compose run --rm --build tests
       - name: Frontend, script and evaluation tests
-        run: pytest frontend/tests scripts evals
+        run: pytest frontend/tests scripts evals embeddings
       - name: Start the whole app
-        run: docker compose up --build --wait --wait-timeout 120
+        run: docker compose up --build --wait --wait-timeout 180
+      - name: Check the document search with the real model
+        run: |
+          docker compose exec -T backend python -m app.manage demo > /dev/null
+          python scripts/load_sample_documents.py
+          python evals/check_retrieval.py
       - name: Show logs if something failed
         if: failure()
         run: docker compose logs

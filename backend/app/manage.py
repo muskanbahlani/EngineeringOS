@@ -4,10 +4,13 @@ python -m app.manage demo                   make two demo users and two projects
 python -m app.manage set-password EMAIL     add a user, or change their password
 python -m app.manage facts "PROJECT NAME"   print the live numbers of a project
 python -m app.manage ask "PROJECT NAME" "QUESTION"   print an AI report, not saved
+python -m app.manage search "PROJECT NAME" "TEXT"    print the closest document parts
+python -m app.manage add-document "PROJECT NAME" FILE_NAME < FILE   add a document
 """
 
 import argparse
 import getpass
+import json
 import secrets
 import sys
 
@@ -16,9 +19,15 @@ from sqlalchemy.orm import Session
 
 from app.auth.security import hash_password
 from app.config import settings
+from app.connectors.http import SourceError
 from app.dashboard.service import build_dashboard
-from app.db.models import Project, ProjectMember, User
+from app.db.models import Document, Project, ProjectMember, User
 from app.db.session import SessionLocal
+from app.documents.embed import embed_question
+from app.documents.extract import DocumentError
+from app.documents.search import search
+from app.documents.service import DuplicateError, add_document, index_document
+from app.investigations.document_search import FOR_THE_QUESTION
 from app.investigations.workflow import investigate
 
 MIN_PASSWORD_LENGTH = 12
@@ -75,6 +84,23 @@ def create_demo(db: Session) -> dict[str, str]:
     return passwords
 
 
+def add_file(db: Session, project: Project, filename: str, data: bytes) -> str:
+    """Add one document and wait until it can be searched."""
+    try:
+        document, chunks = add_document(db, project.id, None, filename, data)
+    except DuplicateError as error:
+        return f"Nothing to do. {error}"
+    except DocumentError as error:
+        sys.exit(str(error))
+    document_id = document.id
+    index_document(document_id, document.about, chunks)
+    db.expire_all()  # read the row again, because index_document changed it
+    document = db.get_one(Document, document_id)
+    if document.status == "failed":
+        sys.exit(document.error)
+    return "Added."
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.manage")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -92,6 +118,16 @@ def main() -> None:
     )
     ask_command.add_argument("project_name")
     ask_command.add_argument("question")
+    search_command = commands.add_parser(
+        "search", help="print the document parts that are closest to a text"
+    )
+    search_command.add_argument("project_name")
+    search_command.add_argument("text")
+    document_command = commands.add_parser(
+        "add-document", help="add a document. Send the file itself with <"
+    )
+    document_command.add_argument("project_name")
+    document_command.add_argument("filename")
     args = parser.parse_args()
 
     with SessionLocal() as db:
@@ -101,11 +137,22 @@ def main() -> None:
                 print(f"  {email}   {password}")
             return
 
-        if args.command in ("facts", "ask"):
+        if "project_name" in args:
             query = select(Project).where(Project.name == args.project_name)
             project = db.scalars(query.order_by(Project.id)).first()
             if project is None:
                 sys.exit("There is no project with that name.")
+            if args.command == "add-document":
+                print(add_file(db, project, args.filename, sys.stdin.buffer.read()))
+                return
+            if args.command == "search":
+                try:
+                    vector = embed_question(args.text)
+                except SourceError as error:
+                    sys.exit(str(error))
+                found = search(db, project.id, vector, FOR_THE_QUESTION)
+                print(json.dumps([p.model_dump(mode="json") for p in found], indent=2))
+                return
             if args.command == "facts":
                 result = build_dashboard(project, settings)
             else:

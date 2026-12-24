@@ -21,6 +21,7 @@ class ApiClient:
     request_seconds = REQUEST_SECONDS
     total_seconds = TOTAL_SECONDS
     temporary_errors = TEMPORARY_ERRORS
+    max_tries = MAX_TRIES
     first_wait = 0.5  # seconds before the second try. The next wait is twice as long.
 
     def __init__(self, name: str, **client_options: Any) -> None:
@@ -44,7 +45,7 @@ class ApiClient:
         return self.read_json(self._send("POST", url, json=body))
 
     def _send(self, method: str, url: str, **options: Any) -> httpx.Response:
-        for attempt in range(1, MAX_TRIES + 1):
+        for attempt in range(1, self.max_tries + 1):
             seconds_left = self._deadline - time.monotonic()
             if seconds_left <= 0:
                 raise SourceError(f"{self.name} is too slow. Try again later.")
@@ -72,7 +73,7 @@ class ApiClient:
 
             wait = self._seconds_to_wait(response, attempt)
             time_is_up = time.monotonic() + wait >= self._deadline
-            if attempt == MAX_TRIES or time_is_up:
+            if attempt == self.max_tries or time_is_up:
                 raise SourceError(error)
             time.sleep(wait)
         raise AssertionError("not reachable")
