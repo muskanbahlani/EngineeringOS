@@ -106,7 +106,7 @@ def test_a_refused_file_says_why(backend):
 def test_upload_without_a_file(backend):
     page = click(open_page(), "Add to project")
 
-    assert "Choose a file" in page.error[0].value
+    assert "Choose a PDF" in page.error[0].value
 
 
 def test_a_viewer_has_no_buttons_to_change_things(backend):

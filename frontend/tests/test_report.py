@@ -264,3 +264,15 @@ def test_report_from_before_phase_5(backend):
     assert "PAY-14 is blocked." in texts(page)
     assert not any("not checked" in badge.value for badge in page.markdown)
     assert not any("How the AI" in expander.label for expander in page.expander)
+    assert any("Jira, GitHub, your documents" in c.value for c in page.caption)
+
+
+def test_page_names_only_the_sources_of_the_plan(backend):
+    backend.new_report["report"]["plan"]["sources"] = []
+    backend.new_report["report"]["removed"] = ["PAY-999 is late."]
+    page = open_ask_page()
+    click(page, "Ask")
+
+    captions = [caption.value for caption in page.caption]
+    assert any(text.endswith("It planned to read Jira.") for text in captions)
+    assert any("Left out: 1 sentence(s)" in text for text in captions)

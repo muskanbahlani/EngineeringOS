@@ -25,7 +25,7 @@ def render_upload(upload: Callable[[str, bytes], str | None]) -> None:
     if not submitted:
         return
     if not files:
-        st.error("Choose a file first.")
+        st.error("Choose a PDF, DOCX, TXT or MD file first.")
     for file in files:
         with st.spinner("Reading the file..."):
             problem = upload(file.name, file.getvalue())

@@ -57,8 +57,8 @@ def render_report(data: dict) -> None:
             show_proof(finding["evidence_ids"], evidence, f"finding-{number}")
     if report["removed"]:
         st.caption(
-            f"Sentences removed because their proof was not real: "
-            f"{len(report['removed'])}"
+            f"Left out: {len(report['removed'])} sentence(s) of the AI, because they "
+            "had no proof, or named a task or proof that does not exist."
         )
 
     st.subheader("What we could not confirm")
@@ -75,8 +75,8 @@ def render_report(data: dict) -> None:
     show_work(report)
     show_evidence(data["evidence"])
     st.caption(
-        "An AI wrote this report, and it can be wrong. It read Jira, GitHub and "
-        "the parts of your documents that fit the question best."
+        "An AI wrote this report, and it can be wrong. It planned to read "
+        f"{planned_sources(report['plan'])}."
     )
     st.caption(
         f"Model: {data['model']}. Time: {data['seconds']:.0f} seconds. "
@@ -85,14 +85,19 @@ def render_report(data: dict) -> None:
     )
 
 
+def planned_sources(plan: dict | None) -> str:
+    # Reports from before the AI made plans always read everything.
+    names = plan["sources"] if plan else list(SOURCES)
+    return ", ".join(["Jira", *(SOURCES[name] for name in names)])
+
+
 def show_work(report: dict) -> None:
     """How the report was made: the plan, and what the second check found."""
     plan = report["plan"]
     if plan is None:  # a report from before the AI made plans
         return
     with st.expander("How the AI made this report"):
-        sources = ["Jira", *(SOURCES[name] for name in plan["sources"])]
-        st.text(f"1. It planned to read: {', '.join(sources)}.")
+        st.text(f"1. It planned to read: {planned_sources(plan)}.")
         if plan["search_phrases"]:
             st.text("It searched your documents for:")
             show_list(plan["search_phrases"])

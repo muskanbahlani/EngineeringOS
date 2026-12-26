@@ -110,6 +110,7 @@ def main() -> int:
     parser.add_argument(
         "--questions", default="questions", choices=["questions", "new_questions"]
     )
+    parser.add_argument("--only", type=int, help="the number of a single question")
     parser.add_argument(
         "--without", action="append", choices=["planner", "verifier"], default=[]
     )
@@ -121,7 +122,7 @@ def main() -> int:
 
     path = QUESTIONS.with_stem(args.questions)
     expected = json.loads(path.read_text(encoding="utf-8"))
-    questions = expected["questions"]
+    questions = [q for q in expected["questions"] if args.only in (None, q["id"])]
     runs: dict[int, list[dict]] = {question["id"]: [] for question in questions}
     results = FOLDER / "results"
     results.mkdir(exist_ok=True)
