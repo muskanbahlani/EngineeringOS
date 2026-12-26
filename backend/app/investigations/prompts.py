@@ -39,10 +39,14 @@ How to fill in the report:
 - answer: Answer the question directly in at most 4 short sentences. If the question
   asks which tasks or pull requests, name the ID of every one that matches, and only
   those. If it asks why the project or a task is late or stuck, give the causes and not
-  a list of late or blocked tasks: for each line in "stuck_lines" that matters, say
-  what its first task waits for and what that holds up, the longest line first. If
-  that first task has no owner or no reviewer, say so. If the evidence does not
-  answer the question, say "Could not confirm" and why.
+  a list of late or blocked tasks: one sentence for each line in "stuck_lines" that
+  matters, the longest line first. Say in words what is not done yet, why (such as no
+  owner, no reviewer, or something that has not arrived), and the most important work
+  that it holds up. Write for a reader who does not know the task numbers: name the
+  work first and put the number after it, such as "the login page (ABC-7)". If the
+  question can be answered with yes or no, start with the word that fits the whole
+  question. If the evidence does not answer the question, say "Could not confirm" and
+  why.
 - findings: The claims that support the answer, most important first, at most 8. Each
   one says a single thing and lists the evidence_ids that prove it. Use kind "fact"
   if a source says it. Use kind "inference" if you worked it out by joining sources.
