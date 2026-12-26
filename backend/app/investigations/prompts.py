@@ -1,4 +1,5 @@
-"""What we tell the AI, and the shape its answer must have."""
+"""What we tell the Analyst, and the shape its answer must have. The Analyst is the
+AI step that writes the report."""
 
 import json
 from typing import Any, Literal
@@ -71,14 +72,22 @@ Rules:
 - Write in simple, short English. No links and no formatting."""
 
 
-def build_data(
-    question: str,
-    dashboard: Dashboard,
-    evidence: list[Evidence],
-    missing: list[str],
-) -> str:
+# Added only when there is something to add.
+POINTS_RULE = """
+
+"points_to_cover" lists what a complete answer needs. Cover each point that the
+evidence answers. Put the others in not_confirmed."""
+
+RETRY_RULE = """
+
+"rejected_claims" lists sentences of your first report. A checker read their proof and
+did not find it good enough. Write the whole report again. Correct each of these
+sentences, give it better proof, or leave it out. Keep the parts that were right."""
+
+
+def build_facts(dashboard: Dashboard) -> dict[str, Any]:
     tasks, pulls = dashboard.task_facts, dashboard.pull_request_facts
-    facts = {
+    return {
         "today": str(dashboard.today),
         # None means "we do not know", which is not the same as an empty list.
         "tasks": tasks.model_dump() if tasks else None,
@@ -94,6 +103,9 @@ def build_data(
             "overdue": "the due date has passed and the task is not done",
         },
     }
+
+
+def describe_evidence(evidence: list[Evidence]) -> list[dict[str, str]]:
     records = []
     for item in evidence:
         record = {
@@ -108,14 +120,11 @@ def build_data(
         if item.source == "document" and (written_on := find_date(item.title)):
             record["written_on"] = written_on
         records.append(record)
-    return "\n\n".join(
-        [
-            wrap("evidence", records),
-            wrap("counted_facts", facts),
-            wrap("missing_data", missing),
-            wrap("question", question),
-        ]
-    )
+    return records
+
+
+def build_data(parts: dict[str, Any]) -> str:
+    return "\n\n".join(wrap(tag, data) for tag, data in parts.items())
 
 
 def wrap(tag: str, data: Any) -> str:

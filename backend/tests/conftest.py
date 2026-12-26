@@ -29,6 +29,7 @@ os.environ["JIRA_API_TOKEN"] = "secret-jira"
 os.environ["GITHUB_TOKEN"] = "secret-github"
 os.environ["GEMINI_API_KEY"] = "secret-gemini"
 os.environ["GEMINI_MODEL"] = "test-model"
+os.environ["LANGSMITH_TRACING"] = "false"
 os.environ["TIME_ZONE"] = "Asia/Kolkata"
 
 from alembic import command  # noqa: E402
@@ -40,6 +41,7 @@ from app.config import settings as app_settings  # noqa: E402
 from app.connectors import http  # noqa: E402
 from app.db.models import Base, Project, ProjectMember, User  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
+from app.investigations import planner, verifier  # noqa: E402
 from app.main import app  # noqa: E402
 
 PASSWORD = "correct horse battery"
@@ -129,11 +131,36 @@ def fake_embedding(text: str) -> list[float]:
     return vector
 
 
+def ai_step(body: dict) -> str:
+    """Which step sent this request to the AI?"""
+    instructions = body["systemInstruction"]["parts"][0]["text"]
+    if instructions == planner.INSTRUCTIONS:
+        return "planner"
+    return "verifier" if instructions == verifier.INSTRUCTIONS else "analyst"
+
+
+def read_part(body: dict, tag: str) -> object:
+    """Read one part of the data that the AI got, such as "claims"."""
+    text = body["contents"][0]["parts"][0]["text"]
+    return json.loads(text.split(f"<{tag}>\n")[1].split("\n")[0])
+
+
+def checks(verdicts: dict[int, str]) -> dict:
+    """A reply of the Verifier."""
+    return {
+        "checks": [
+            {"claim_number": number, "reason": "The proof says so.", "verdict": verdict}
+            for number, verdict in verdicts.items()
+        ]
+    }
+
+
 class Outside:
     """Pretends to be Jira, GitHub and the AI. Tests can change "answers"."""
 
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
+        self.ai_replies: dict[str, list] = {}
         self.pulls = json.loads((DATA / "github_open_pulls.json").read_text())
         jira_pages = json.loads((DATA / "jira_pages.json").read_text())
         commits = json.loads((DATA / "github_commits.json").read_text())
@@ -164,26 +191,45 @@ class Outside:
         # The order is mixed on purpose. The app must look at "index".
         return httpx.Response(200, json={"data": data[::-1]})
 
-    def ai_says(self, *replies: object) -> None:
-        """Give the AI one reply for each call. A reply is text, or data that
-        becomes JSON."""
-        waiting = [r if isinstance(r, str) else json.dumps(r) for r in replies]
+    def ai_says(self, *replies: object, step: str = "analyst") -> None:
+        """Give one AI step a reply for each call. A reply is text, or data that
+        becomes JSON, or a response such as an error. The Planner and the Verifier
+        have a usual reply, so most tests set only the Analyst."""
+        self.ai_replies[step] = list(replies)
+        self.answers[AI_PATH] = self.answer_as_ai
 
-        def answer(_: httpx.Request) -> httpx.Response:
-            body = {
-                "candidates": [{"content": {"parts": [{"text": waiting.pop(0)}]}}],
+    def answer_as_ai(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        step = ai_step(body)
+        if step in self.ai_replies:
+            reply = self.ai_replies[step].pop(0)
+        elif step == "planner":
+            reply = {
+                "sources": ["github", "documents"],
+                "search_phrases": [],
+                "points": [],
+            }
+        else:
+            claims = read_part(body, "claims")
+            reply = checks({claim["claim_number"]: "supported" for claim in claims})
+        if isinstance(reply, httpx.Response):
+            return reply
+        text = reply if isinstance(reply, str) else json.dumps(reply)
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [{"content": {"parts": [{"text": text}]}}],
                 "usageMetadata": {
                     "promptTokenCount": 1000,
                     "candidatesTokenCount": 200,
                     "thoughtsTokenCount": 50,
                 },
-            }
-            return httpx.Response(200, json=body)
+            },
+        )
 
-        self.answers[AI_PATH] = answer
-
-    def ai_requests(self) -> list[dict]:
-        return [json.loads(r.content) for r in self.requests if r.url.path == AI_PATH]
+    def ai_requests(self, step: str = "analyst") -> list[dict]:
+        bodies = [json.loads(r.content) for r in self.requests if r.url.path == AI_PATH]
+        return [body for body in bodies if ai_step(body) == step]
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)

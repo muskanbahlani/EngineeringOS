@@ -2,14 +2,16 @@
 
 A claim stays only if all its evidence IDs are real, and every task or pull request
 that it names is real. This does not prove that the evidence supports the claim, so
-a person should still open the links.
+the Verifier (another AI step) looks at that next, in verifier.py.
 """
 
 import re
+from typing import Literal
 
 from pydantic import BaseModel
 
 from app.investigations.evidence import Evidence
+from app.investigations.planner import Plan
 from app.investigations.prompts import AiReport, Finding, NextStep
 
 ANSWER_REMOVED = (
@@ -18,15 +20,36 @@ ANSWER_REMOVED = (
 )
 
 
+class CheckedFinding(Finding):
+    # What the Verifier said about the proof of this claim.
+    check: Literal["supported", "weak", "not_checked"] = "not_checked"
+    why_weak: str | None = None
+
+
+class Rejected(BaseModel):
+    claim: str
+    reason: str
+
+
 class Report(BaseModel):
     answer: str
-    findings: list[Finding]
+    findings: list[CheckedFinding]
     next_steps: list[NextStep]
     not_confirmed: list[str]
     # Data that we could not read, or did not give to the AI.
     missing: list[str]
     # Sentences of the AI that failed a check. The page shows only how many.
     removed: list[str]
+
+    # The fields below have a default, because reports from before Phase 5 lack them.
+    plan: Plan | None = None
+    # "off" means that nobody asked for a second check.
+    second_check: Literal["done", "failed", "off"] = "off"
+    # Set if the short answer goes further than its proof.
+    answer_why_weak: str | None = None
+    # Sentences that the Verifier did not accept. They are not in the report.
+    not_supported: list[Rejected] = []
+    rewritten: bool = False
 
 
 def find_ids(text: str, project_key: str | None) -> set[str]:
@@ -69,7 +92,11 @@ def check_report(
 
     return Report(
         answer=answer,
-        findings=[f for f in draft.findings if is_real(f.claim, f.evidence_ids)],
+        findings=[
+            CheckedFinding(**finding.model_dump())
+            for finding in draft.findings
+            if is_real(finding.claim, finding.evidence_ids)
+        ],
         next_steps=[s for s in draft.next_steps if is_real(s.action, s.evidence_ids)],
         not_confirmed=draft.not_confirmed,
         missing=missing,

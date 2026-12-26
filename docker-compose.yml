@@ -49,6 +49,10 @@ services:
       EMBEDDINGS_URL: http://embeddings:8080
       DAILY_QUESTIONS: ${DAILY_QUESTIONS:-50}
       TIME_ZONE: ${TIME_ZONE:-Asia/Kolkata}
+      # Records each AI step on the LangSmith website. Off, unless you turn it on.
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-engineeringos}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

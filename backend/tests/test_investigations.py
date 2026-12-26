@@ -29,6 +29,11 @@ def finding(claim, *evidence_ids, kind="fact"):
     return {"claim": claim, "kind": kind, "evidence_ids": list(evidence_ids)}
 
 
+def checked(*findings, check="supported"):
+    """What a finding looks like in the report, after the Verifier has read it."""
+    return [{**item, "check": check, "why_weak": None} for item in findings]
+
+
 REPLY = {
     "answer": "PAY-14 waits for the rollback plan in PAY-13.",
     "findings": [finding("PAY-14 is blocked.", "E1")],
@@ -76,11 +81,11 @@ def test_report_is_saved_with_evidence_and_cost(ask, client, team):
 
     assert result["status"] == "done"
     assert result["report"]["answer"] == REPLY["answer"]
-    assert result["report"]["findings"] == REPLY["findings"]
+    assert result["report"]["findings"] == checked(*REPLY["findings"])
     assert result["report"]["not_confirmed"] == REPLY["not_confirmed"]
     assert result["report"]["missing"] == ["This project has no documents."]
-    assert (result["tokens_in"], result["tokens_out"]) == (1000, 250)
-    assert (result["model"], result["ai_calls"]) == ("test-model", 1)
+    assert (result["tokens_in"], result["tokens_out"]) == (3000, 750)
+    assert (result["model"], result["ai_calls"]) == ("test-model", 3)
     assert result["seconds"] >= 0
 
     evidence = {item["record_id"]: item for item in result["evidence"]}
@@ -114,6 +119,7 @@ def test_what_the_ai_gets(ask, outside):
     data = request["contents"][0]["parts"][0]["text"]
     assert '"blocked": ["PAY-12", "PAY-14", "PAY-15", "PAY-16", "PAY-20"]' in data
     headers = [r.headers for r in outside.requests if r.url.path == AI_PATH]
+    assert len(headers) == 3
     assert headers[0]["x-goog-api-key"] == "secret-gemini"
 
 
@@ -135,7 +141,7 @@ def test_claims_without_real_proof_are_removed(ask, bad):
         "report"
     ]
 
-    assert report["findings"] == [good]
+    assert report["findings"] == checked(good)
     assert report["next_steps"] == []
     assert report["removed"] == [bad["claim"]] * 2
 
@@ -161,7 +167,9 @@ def test_merged_pull_request_in_a_commit_is_a_real_record(ask, outside):
     outside.answers["/repos/acme/payments/commits"] = httpx.Response(200, json=commits)
     claim = finding("#3 was merged.", "E1")
 
-    assert ask(reply={**REPLY, "findings": [claim]})["report"]["findings"] == [claim]
+    assert ask(reply={**REPLY, "findings": [claim]})["report"]["findings"] == checked(
+        claim
+    )
 
 
 def test_jira_is_off(ask, outside):
@@ -173,7 +181,7 @@ def test_jira_is_off(ask, outside):
     assert result["status"] == "partial"
     assert "Jira task data is missing" in result["report"]["missing"][0]
     assert {item["source"] for item in result["evidence"]} == {"github"}
-    assert result["report"]["findings"] == [claim]  # PAY-17 is named by #4
+    assert result["report"]["findings"] == checked(claim)  # PAY-17 is named by #4
     data = outside.ai_requests()[0]["contents"][0]["parts"][0]["text"]
     assert '"tasks": null' in data  # unknown, which is not the same as none
 
@@ -197,8 +205,8 @@ def test_wrong_format_is_tried_once_more(ask, outside):
     result = ask(reply=None)
 
     assert result["status"] == "done"
-    assert result["ai_calls"] == 2
-    assert result["tokens_in"] == 2000  # both calls count
+    assert len(outside.ai_requests()) == 2
+    assert result["tokens_in"] == 4000  # all four calls count
 
 
 def test_wrong_format_twice_is_a_clean_error(ask, outside):
@@ -206,7 +214,7 @@ def test_wrong_format_twice_is_a_clean_error(ask, outside):
 
     result = ask(reply=None)
 
-    assert (result["status"], result["ai_calls"]) == ("failed", 2)
+    assert (result["status"], result["ai_calls"]) == ("failed", 3)
     assert "did not give a usable answer" in result["error"]
     assert result["report"] is None
 
@@ -238,7 +246,7 @@ def test_ai_errors_are_clear(ask, outside, code, message, calls):
 
 
 def test_a_bug_does_not_leave_the_job_running(ask, monkeypatch):
-    def broken(*_):
+    def broken(*_, **__):
         raise RuntimeError("a bug")
 
     monkeypatch.setattr("app.investigations.jobs.investigate", broken)
@@ -399,7 +407,7 @@ def test_a_document_becomes_evidence(ask, add_document, outside):
     assert (item["source"], item["record_id"]) == ("document", "notes.md")
     assert (item["url"], item["source_updated_at"]) == (None, None)
     assert item["title"].startswith("Schema approval, 4 December 2026")
-    assert result["report"]["findings"] == [claim]
+    assert result["report"]["findings"] == checked(claim)
     assert result["report"]["missing"] == []
     data = outside.ai_requests()[-1]["contents"][0]["parts"][0]["text"]
     assert '"type": "document passage"' in data
@@ -422,7 +430,7 @@ def test_document_search_is_off(ask, add_document, outside):
 
     assert result["status"] == "partial"
     assert "documents could not be searched" in result["report"]["missing"][0]
-    assert result["report"]["findings"] == REPLY["findings"]
+    assert result["report"]["findings"] == checked(*REPLY["findings"])
 
 
 def test_orders_in_a_document_stay_inside_the_data(ask, add_document, outside):

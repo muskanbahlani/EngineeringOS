@@ -29,7 +29,8 @@ logger = logging.getLogger(__name__)
 
 
 class Section[R: Record](BaseModel):
-    state: Literal["ok", "failed", "not_connected"]
+    # "skipped" is used only by the AI report, for a source that it does not need.
+    state: Literal["ok", "failed", "not_connected", "skipped"]
     message: str | None = None  # why it failed
     records: list[R] = []
 

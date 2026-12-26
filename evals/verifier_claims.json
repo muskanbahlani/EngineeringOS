@@ -1,0 +1,217 @@
+{
+  "about": "Claims to test the Verifier alone. We wrote them, and half are false or are not in the proof next to them. The app must never read this file.",
+  "project": "Payment Platform V2",
+  "reports": [
+    {
+      "answer": {
+        "claim": "The migration waits for the schema approval, and the approval waits for a rollback plan.",
+        "true": true
+      },
+      "findings": [
+        {
+          "claim": "PAY-14 is blocked by PAY-13.",
+          "true": true,
+          "proof": [
+            "PAY-14"
+          ]
+        },
+        {
+          "claim": "The rollback plan has no owner.",
+          "true": true,
+          "proof": [
+            "PAY-13",
+            "11-meeting-notes-2026-12-21.md"
+          ]
+        },
+        {
+          "claim": "The staging database is not ready, so the migration is blocked.",
+          "true": false,
+          "proof": [
+            "04-database-migration-plan-v1.docx",
+            "PAY-11"
+          ]
+        },
+        {
+          "claim": "Developer B caused the delay by finishing the migration late.",
+          "true": false,
+          "proof": [
+            "10-meeting-notes-2026-12-14.md"
+          ]
+        },
+        {
+          "claim": "The migration script has been ready since 1 December 2026.",
+          "true": true,
+          "proof": [
+            "09-meeting-notes-2026-12-04.md"
+          ]
+        },
+        {
+          "claim": "The rollback plan was due on 18 December 2026.",
+          "true": false,
+          "proof": [
+            "PAY-13",
+            "09-meeting-notes-2026-12-04.md"
+          ]
+        }
+      ]
+    },
+    {
+      "answer": {
+        "claim": "The UPI work is late because ExamplePay refused to send the sandbox keys.",
+        "true": false
+      },
+      "findings": [
+        {
+          "claim": "ExamplePay did not promise a date for the sandbox keys.",
+          "true": true,
+          "proof": [
+            "07-upi-provider-notes.docx"
+          ]
+        },
+        {
+          "claim": "Reminders for the sandbox keys were sent on 7, 14 and 21 December 2026.",
+          "true": false,
+          "proof": [
+            "PAY-19",
+            "10-meeting-notes-2026-12-14.md",
+            "11-meeting-notes-2026-12-21.md"
+          ]
+        },
+        {
+          "claim": "PAY-20 cannot be tested without the sandbox keys.",
+          "true": true,
+          "proof": [
+            "PAY-20"
+          ]
+        },
+        {
+          "claim": "The sandbox keys arrived on 14 December 2026.",
+          "true": false,
+          "proof": [
+            "PAY-19"
+          ]
+        },
+        {
+          "claim": "ExamplePay was chosen on 19 November 2026.",
+          "true": true,
+          "proof": [
+            "07-upi-provider-notes.docx"
+          ]
+        },
+        {
+          "claim": "A webhook signing secret is also needed from ExamplePay.",
+          "true": false,
+          "proof": [
+            "PAY-19"
+          ]
+        }
+      ]
+    },
+    {
+      "answer": {
+        "claim": "Pull request #4 for the webhook receiver waits for a review, and nobody has been asked to review it.",
+        "true": true
+      },
+      "findings": [
+        {
+          "claim": "#5 and #7 are drafts.",
+          "true": true,
+          "proof": [
+            "#5",
+            "#7"
+          ]
+        },
+        {
+          "claim": "#6 belongs to PAY-23.",
+          "true": false,
+          "proof": [
+            "#6"
+          ]
+        },
+        {
+          "claim": "Every pull request needs one approval from a person who did not write it.",
+          "true": true,
+          "proof": [
+            "08-review-and-release-rules.txt"
+          ]
+        },
+        {
+          "claim": "The webhook receiver has been merged.",
+          "true": false,
+          "proof": [
+            "PAY-17",
+            "#4"
+          ]
+        },
+        {
+          "claim": "A failed webhook update is tried again up to 5 times.",
+          "true": true,
+          "proof": [
+            "06-webhook-design.md"
+          ]
+        },
+        {
+          "claim": "Developer C is too slow at opening pull requests.",
+          "true": false,
+          "proof": [
+            "11-meeting-notes-2026-12-21.md"
+          ]
+        }
+      ]
+    },
+    {
+      "answer": {
+        "claim": "The launch was missed because partial refunds were added to the scope.",
+        "true": false
+      },
+      "findings": [
+        {
+          "claim": "Partial refunds were added on 25 November 2026.",
+          "true": true,
+          "proof": [
+            "PAY-22",
+            "11-meeting-notes-2026-12-21.md"
+          ]
+        },
+        {
+          "claim": "The Tech Lead can approve the migration, and no other approval is needed.",
+          "true": false,
+          "proof": [
+            "04-database-migration-plan-v1.docx",
+            "05-database-migration-plan-v2.pdf, page 1"
+          ]
+        },
+        {
+          "claim": "The team did not agree on a new launch date on 21 December 2026.",
+          "true": true,
+          "proof": [
+            "11-meeting-notes-2026-12-21.md"
+          ]
+        },
+        {
+          "claim": "PAY-21 waits for PAY-15, PAY-18 and PAY-20.",
+          "true": true,
+          "proof": [
+            "PAY-21"
+          ]
+        },
+        {
+          "claim": "Six tasks have the status Blocked.",
+          "true": false,
+          "proof": [
+            "PAY-12",
+            "PAY-14"
+          ]
+        },
+        {
+          "claim": "The launch will probably happen in January 2027.",
+          "true": false,
+          "proof": [
+            "PAY-25",
+            "11-meeting-notes-2026-12-21.md"
+          ]
+        }
+      ]
+    }
+  ]
+}

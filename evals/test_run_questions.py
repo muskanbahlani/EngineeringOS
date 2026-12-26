@@ -12,16 +12,23 @@ def answer(text):
         "seconds": 5.0,
         "tokens_in": 100,
         "tokens_out": 10,
+        "ai_calls": 3,
         "evidence": [{"evidence_id": "E1", "record_id": "PAY-14"}],
         "report": {
             "answer": text,
             "findings": [
-                {"claim": "It waits.", "kind": "fact", "evidence_ids": ["E1"]}
+                {
+                    "claim": "It waits.",
+                    "kind": "fact",
+                    "evidence_ids": ["E1"],
+                    "check": "supported",
+                }
             ],
             "next_steps": [],
             "not_confirmed": ["The date."],
             "missing": [],
             "removed": [],
+            "not_supported": [{"claim": "It is late.", "reason": "No date."}],
         },
     }
 
@@ -55,7 +62,8 @@ def test_all_questions_are_asked_and_saved(monkeypatch, tmp_path, capsys):
 
     text = (tmp_path / "results" / "latest.md").read_text(encoding="utf-8")
     assert text.count("### Run 2: ") == 10
-    assert "- (fact) It waits. [PAY-14]" in text
+    assert "- (fact, supported) It waits. [PAY-14]" in text
+    assert "- Removed by the Verifier: It is late. (No date.)" in text
     assert "Failed: 0 of 20" in capsys.readouterr().out
 
 
@@ -74,3 +82,25 @@ def test_document_check():
     result["report"]["findings"][0]["evidence_ids"].append("E2")
     assert "found and used" in run_questions.check_document(question, result)
     assert run_questions.check_document(QUESTIONS[0], result) is None
+
+
+def test_a_version_can_be_chosen(monkeypatch, tmp_path):
+    asked = []
+
+    def ask(project, question, options):
+        asked.append((question, options))
+        return answer("Could not confirm.")
+
+    monkeypatch.setattr(run_questions, "FOLDER", tmp_path)
+    monkeypatch.setattr(run_questions, "ask", ask)
+    monkeypatch.setattr(run_questions.time, "sleep", lambda _: None)
+    options = ["--times=1", "--questions=new_questions", "--without=planner"]
+    monkeypatch.setattr("sys.argv", ["run_questions.py", *options, "--model=other"])
+
+    assert run_questions.main() == 0
+
+    assert len(asked) == 10
+    assert asked[0] == (
+        "What has to happen before the database migration can run?",
+        ["--without=planner", "--model=other"],
+    )

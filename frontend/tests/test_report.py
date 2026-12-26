@@ -29,6 +29,7 @@ REPORT = {
     "id": 7,
     "question": "Why is it late?",
     "status": "done",
+    "step": "verifier",
     "created_at": "2026-12-22T16:00:00+05:30",
     "error": None,
     "model": "test-model",
@@ -39,13 +40,28 @@ REPORT = {
     "evidence": [EVIDENCE],
     "report": {
         "answer": "The schema is not approved. ![x](https://bad.example/x.png)",
+        "answer_why_weak": None,
         "findings": [
-            {"claim": "PAY-14 is blocked.", "kind": "fact", "evidence_ids": ["E1"]}
+            {
+                "claim": "PAY-14 is blocked.",
+                "kind": "fact",
+                "evidence_ids": ["E1"],
+                "check": "supported",
+                "why_weak": None,
+            }
         ],
         "next_steps": [],
         "not_confirmed": ["The new launch date."],
         "missing": [],
         "removed": [],
+        "plan": {
+            "sources": ["documents"],
+            "search_phrases": ["rollback plan"],
+            "points": ["Who must act?"],
+        },
+        "second_check": "done",
+        "not_supported": [{"claim": "Ana is late.", "reason": "Nobody says so."}],
+        "rewritten": True,
     },
 }
 
@@ -127,10 +143,10 @@ def test_partial_report_says_what_is_missing(backend):
 
 
 def test_page_waits_for_the_report(backend):
-    backend.new_report.update(status="running", report=None)
+    backend.new_report.update(status="running", step="verifier", report=None)
     page = open_ask_page()
     click(page, "Ask")
-    assert "Please wait" in page.info[0].value
+    assert "Step 4 of 4" in page.info[0].value
 
     backend.reports[7] = REPORT
     page.run()
@@ -190,11 +206,61 @@ def test_a_document_shows_the_part_that_was_read(backend):
     }
     backend.new_report["evidence"].append(passage)
     # Two findings with the same proof: both must show it.
-    claim = {"claim": "Approval is needed.", "kind": "fact", "evidence_ids": ["E2"]}
+    claim = {
+        "claim": "Approval is needed.",
+        "kind": "fact",
+        "evidence_ids": ["E2"],
+        "check": "weak",
+        "why_weak": "It does not name a person.",
+    }
     backend.new_report["report"]["findings"] += [claim, claim]
     page = open_ask_page()
     click(page, "Ask")
 
     assert texts(page).count("The Data Lead must approve.") == 2
+    assert texts(page).count("The check says: It does not name a person.") == 2
     assert "Ledger Schema Design | 20 November 2026" in texts(page)
     assert list(page.dataframe[0].value["Record"])[1] == "design.pdf, page 3"
+
+
+def test_how_the_report_was_made(backend):
+    page = open_ask_page()
+    click(page, "Ask")
+
+    shown = "\n".join(texts(page))
+    assert "It planned to read: Jira, your documents." in shown
+    assert "• rollback plan" in shown
+    assert "• Who must act?" in shown
+    assert "it wrote the report again" in shown
+    assert "Ana is late.\n   Why: Nobody says so." in shown
+    assert any("Proof checked" in badge.value for badge in page.markdown)
+
+
+def test_weak_short_answer(backend):
+    backend.new_report["report"]["answer_why_weak"] = "No source names a cause."
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert "The check says: No source names a cause." in texts(page)
+
+
+def test_report_without_a_second_check(backend):
+    backend.new_report["report"]["second_check"] = "failed"
+    backend.new_report["report"]["findings"][0]["check"] = "not_checked"
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert "too busy to check" in page.info[0].value
+    assert any("Proof not checked" in badge.value for badge in page.markdown)
+
+
+def test_report_from_before_phase_5(backend):
+    report = backend.new_report["report"]
+    report.update(plan=None, second_check="off", not_supported=[], rewritten=False)
+    report["findings"][0]["check"] = "not_checked"
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert "PAY-14 is blocked." in texts(page)
+    assert not any("not checked" in badge.value for badge in page.markdown)
+    assert not any("How the AI" in expander.label for expander in page.expander)

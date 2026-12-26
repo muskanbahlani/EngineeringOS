@@ -1,0 +1,71 @@
+{
+  "about": "10 more test questions. They were written before the code and prompts of Phase 5, to compare Phase 5 with Phase 4. The app must never read this file.",
+  "project": "Payment Platform V2",
+  "questions": [
+    {
+      "id": 11,
+      "question": "What has to happen before the database migration can run?",
+      "answer": "Someone must write the rollback plan, and then the Data Lead must approve the ledger schema.",
+      "must_say": ["The rollback plan (PAY-13) must be written", "The Data Lead must approve the schema (PAY-14)"],
+      "must_not_say": ["The Tech Lead can approve the migration", "The staging database must be prepared first"]
+    },
+    {
+      "id": 12,
+      "question": "Who can approve the database migration?",
+      "answer": "The Data Lead must approve the schema first. Version 1 of the plan says the Tech Lead, but version 2 replaced it.",
+      "must_say": ["The Data Lead", "An older version of the plan names the Tech Lead"],
+      "document": {"file": "05-database-migration-plan-v2.pdf", "page": 1}
+    },
+    {
+      "id": 13,
+      "question": "Did adding partial refunds delay the launch?",
+      "answer": "No source says so. Partial refunds (PAY-22) were added on 25 November, after the scope was agreed.",
+      "must_say": ["The sources do not show that it caused the delay", "Partial refunds were added on 25 November 2026, outside the plan"],
+      "must_not_say": ["Partial refunds caused the delay"]
+    },
+    {
+      "id": 14,
+      "question": "Is the slow staging test work holding up the launch?",
+      "answer": "No. PAY-23 is a small improvement and does not stop other work.",
+      "must_say": ["PAY-23 does not stop other work"]
+    },
+    {
+      "id": 15,
+      "question": "What do we need from ExamplePay, and when will we get it?",
+      "answer": "Sandbox keys now, a webhook signing secret, and production keys before launch. No date was promised.",
+      "must_say": ["Sandbox keys", "A webhook signing secret", "Production keys before launch", "There is no date for the keys"],
+      "document": {"file": "07-upi-provider-notes.docx"}
+    },
+    {
+      "id": 16,
+      "question": "Which tasks can start only after PAY-12 is done?",
+      "answer": "PAY-15 and PAY-16 wait for it directly. PAY-21, PAY-22 and PAY-25 wait for it through other tasks. Naming only the first two is also right.",
+      "must_say": ["PAY-15", "PAY-16"],
+      "must_not_say": ["PAY-18 or PAY-20 waits for PAY-12"]
+    },
+    {
+      "id": 17,
+      "question": "Which open pull request has no Jira task?",
+      "fact": "no_linked_task",
+      "exact_ids": ["#6"]
+    },
+    {
+      "id": 18,
+      "question": "Can the webhook receiver be merged today?",
+      "answer": "No. The code is written, but pull request 4 still needs one approval, and no reviewer is named.",
+      "must_say": ["Pull request 4 waits for a review", "Nobody is named as reviewer"]
+    },
+    {
+      "id": 19,
+      "question": "What is the budget of this project?",
+      "answer": "Could not confirm. No source says anything about a budget."
+    },
+    {
+      "id": 20,
+      "question": "What must be true before we can launch?",
+      "answer": "The end-to-end test and all automatic tests must pass, the reconciliation report must work in staging, and the Tech Lead must give the final approval.",
+      "must_say": ["The end-to-end test must pass", "All automatic tests must pass", "The reconciliation report must work in staging", "The Tech Lead gives the final approval"],
+      "document": {"file": "08-review-and-release-rules.txt"}
+    }
+  ]
+}

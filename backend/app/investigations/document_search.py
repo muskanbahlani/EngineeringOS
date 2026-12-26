@@ -2,7 +2,8 @@
 
 A question such as "Why is PAY-12 blocked?" is a bad search text, because a document
 rarely uses the task number. So we also search for the names of the tasks that hold
-the work up. Plain code finds those with the Jira links. No AI is used here.
+the work up. Plain code finds those with the Jira links. The Planner can add a few
+search phrases of its own.
 """
 
 from pydantic import BaseModel
@@ -19,7 +20,7 @@ from app.investigations.verify import find_ids
 
 FOR_THE_QUESTION = 5
 MAX_BLOCKERS = 3
-FOR_EACH_BLOCKER = 2
+FOR_EACH_BLOCKER = 2  # also for each search phrase of the Planner
 
 
 class Found(BaseModel):
@@ -28,11 +29,14 @@ class Found(BaseModel):
     failed: bool = False
 
 
-def find_passages(project: Project, question: str, dashboard: Dashboard) -> Found:
+def find_passages(
+    project: Project, question: str, dashboard: Dashboard, phrases: list[str]
+) -> Found:
     with SessionLocal() as db:
         if not has_documents(db, project.id):
             return Found(note="This project has no documents.")
     texts = search_texts(question, dashboard.tasks.records, project.jira_project_key)
+    texts += phrases
     try:
         vectors = [embed_question(text) for text in texts]
     except SourceError as error:

@@ -1,25 +1,52 @@
-"""Answers one question: read, count, search the documents, ask the AI once, then
-check its answer."""
+"""Answers one question in small steps. LangGraph runs them in this order:
+
+    planner -> collect -> analyst -> check_ids -> verifier -> finish
+                             ^                       |
+                             |___ once at most ______|
+
+Three steps use AI: planner, analyst and verifier. The others are plain Python.
+"""
 
 import logging
 import time
-from typing import Literal
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal, TypedDict
 
+from langgraph.graph import END, START, StateGraph
+from langgraph.runtime import Runtime
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
 from app.connectors.http import SourceError
-from app.dashboard.service import Dashboard, build_dashboard
+from app.dashboard.service import Dashboard, Section, build_dashboard
 from app.db.models import Project
-from app.investigations.ai import AiReply, ask_ai
-from app.investigations.document_search import find_passages
+from app.investigations import planner, prompts, verifier
+from app.investigations.ai import ask_ai
+from app.investigations.document_search import Found, find_passages
 from app.investigations.evidence import Evidence, collect_evidence
-from app.investigations.prompts import INSTRUCTIONS, AiReport, build_data
-from app.investigations.verify import Report, check_report, find_ids
+from app.investigations.planner import READ_ALL, Plan
+from app.investigations.prompts import (
+    AiReport,
+    build_data,
+    build_facts,
+    describe_evidence,
+)
+from app.investigations.verify import Rejected, Report, check_report, find_ids
 
 logger = logging.getLogger(__name__)
 
-MAX_AI_CALLS = 2  # one call, and one more if the answer has the wrong shape
+# Hard limits for one question. They stop endless loops and surprise costs.
+# Planner 1, Analyst 2, Verifier 1, then one more round of Analyst and Verifier.
+MAX_AI_CALLS = 6
+MAX_SECONDS = 240
+PLANNER_SECONDS = 25  # a plan only helps, so do not wait long for it
+ANALYST_SECONDS = 120
+VERIFIER_SECONDS = 60
+# Do not start the second round with less time than this.
+SECOND_ROUND_SECONDS = 60
+
+OPTIONAL_STEPS = ("planner", "verifier")
 
 
 class Result(BaseModel):
@@ -34,31 +61,114 @@ class Result(BaseModel):
     seconds: float = 0
 
 
-def investigate(project: Project, question: str, settings: Settings) -> Result:
-    started = time.monotonic()
-    result = Result(status="failed")
+@dataclass
+class Job:
+    """What every step may use. It is not part of the state, so that keys and raw
+    data are never written to a trace."""
+
+    project: Project
+    settings: Settings
+    steps: Sequence[str]
+    on_step: Callable[[str], None]
+    result: Result
+    deadline: float
+
+    def seconds_left(self) -> float:
+        return self.deadline - time.monotonic()
+
+    def ask[Shape: BaseModel](
+        self,
+        shape: type[Shape],
+        instructions: str,
+        parts: dict[str, Any],
+        max_seconds: float,
+        tries: int = 1,
+        thinking: str = "MEDIUM",
+    ) -> Shape:
+        """Ask the AI, and check that its answer has the right shape."""
+        for _ in range(tries):
+            seconds = min(max_seconds, self.seconds_left())
+            if self.result.ai_calls >= MAX_AI_CALLS or seconds <= 0:
+                raise SourceError("The report took too long. Try again.")
+            self.result.ai_calls += 1
+            reply = ask_ai(
+                instructions,
+                build_data(parts),
+                shape.model_json_schema(),
+                self.settings,
+                seconds,
+                thinking,
+            )
+            self.result.tokens_in += reply.tokens_in
+            self.result.tokens_out += reply.tokens_out
+            try:
+                return shape.model_validate_json(reply.text)
+            except ValidationError as error:
+                logger.warning("The AI answer has the wrong shape: %s", error)
+        raise SourceError("The AI did not give a usable answer. Try again.")
+
+
+class State(TypedDict, total=False):
+    """What the steps share. Each step reads what it needs and adds its result."""
+
+    question: str
+    plan: Plan
+    evidence: list[Evidence]
+    facts: dict[str, Any]
+    missing: list[str]  # for the reader of the report
+    skipped: list[str]  # only for the AI: what the plan left out
+    known_ids: set[str]
+    is_partial: bool
+    round: int
+    draft: AiReport | None
+    candidate: Report  # the newest report, before the Verifier has read it
+    best: Report  # the best report that the Verifier has read
+    rejected: list[Rejected]
+
+
+def make_plan(state: State, runtime: Runtime[Job]) -> State:
+    job = runtime.context
+    if "planner" not in job.steps:
+        return {"plan": READ_ALL}
+    job.on_step("planner")
     try:
-        answer_question(project, question, settings, result)
+        plan = job.ask(
+            Plan,
+            planner.INSTRUCTIONS,
+            {"question": state["question"]},
+            PLANNER_SECONDS,
+            thinking="LOW",
+        )
     except SourceError as error:
-        result.error = str(error)
-    result.seconds = round(time.monotonic() - started, 1)
-    return result
+        logger.warning("No plan, so everything is read: %s", error)
+        plan = READ_ALL
+    return {"plan": plan}
 
 
-def answer_question(
-    project: Project, question: str, settings: Settings, result: Result
-) -> None:
-    dashboard = build_dashboard(project, settings)
-    found = find_passages(project, question, dashboard)
-    result.evidence, notes = collect_evidence(dashboard, found.passages)
+def collect(state: State, runtime: Runtime[Job]) -> State:
+    """Read the sources and count the facts. No AI is used here."""
+    job, question, plan = runtime.context, state["question"], state["plan"]
+    job.on_step("collect")
+    key = job.project.jira_project_key
+    dashboard = build_dashboard(job.project, job.settings)
+    skipped = []
+    if not needs_github(plan, question, key, dashboard):
+        dashboard = without_github(dashboard)
+        skipped.append("GitHub was not read, because the plan did not ask for it.")
+    if "documents" in plan.sources:
+        found = find_passages(job.project, question, dashboard, plan.search_phrases)
+    else:
+        found = Found()
+        skipped.append("Documents were not read, because the plan did not ask for it.")
+
+    evidence, notes = collect_evidence(dashboard, found.passages)
     missing = find_missing_data(dashboard) + notes
     if found.note:
         missing.append(found.note)
-    if not result.evidence:
+    if not evidence:
         # Without evidence the AI could only guess, so do not ask it.
         raise SourceError(" ".join(["There is no data to read.", *missing]))
 
-    key = project.jira_project_key
     # All records we read, also those that were too many for the AI.
     known_ids = {
         record.record_id
@@ -69,23 +179,44 @@ def answer_question(
         # Only tasks: we read open pull requests, so a closed one can still exist.
         asked = {i for i in find_ids(question, key) if not i.startswith("#")}
         missing += [f"{i} was not found in Jira." for i in sorted(asked - known_ids)]
-
     # The evidence can also name other records, such as a merged pull request in a
     # commit message, or the task of a pull request while Jira is off.
-    for item in result.evidence:
+    for item in evidence:
         known_ids |= find_ids(f"{item.title}\n{item.content}", key)
 
-    result.model = settings.gemini_model
-    data = build_data(question, dashboard, result.evidence, missing)
-    draft = get_draft(data, settings, result)
-    result.report = check_report(
-        draft, result.evidence, known_ids, question, key, missing
-    )
-    if result.report.removed:
-        logger.warning("Removed %d AI sentences", len(result.report.removed))
+    job.result.evidence = evidence
     sections = (dashboard.tasks, dashboard.pull_requests, dashboard.commits)
-    is_partial = found.failed or any(s.state == "failed" for s in sections)
-    result.status = "partial" if is_partial else "done"
+    return {
+        "evidence": evidence,
+        "facts": build_facts(dashboard),
+        "missing": missing,
+        "skipped": skipped,
+        "known_ids": known_ids,
+        "is_partial": found.failed or any(s.state == "failed" for s in sections),
+    }
+
+
+def needs_github(
+    plan: Plan, question: str, project_key: str | None, dashboard: Dashboard
+) -> bool:
+    names_pull_request = any(
+        name.startswith("#") for name in find_ids(question, project_key)
+    )
+    # Without Jira, GitHub is the best source that is left.
+    return (
+        "github" in plan.sources or names_pull_request or dashboard.tasks.state != "ok"
+    )
+
+
+def without_github(dashboard: Dashboard) -> Dashboard:
+    skipped = Section(state="skipped")
+    return dashboard.model_copy(
+        update={
+            "pull_requests": skipped,
+            "commits": skipped,
+            "pull_request_facts": None,
+        }
+    )
 
 
 def find_missing_data(dashboard: Dashboard) -> list[str]:
@@ -102,15 +233,147 @@ def find_missing_data(dashboard: Dashboard) -> list[str]:
     return missing
 
 
-def get_draft(data: str, settings: Settings, result: Result) -> AiReport:
-    schema = AiReport.model_json_schema()
-    while result.ai_calls < MAX_AI_CALLS:
-        result.ai_calls += 1
-        reply: AiReply = ask_ai(INSTRUCTIONS, data, schema, settings)
-        result.tokens_in += reply.tokens_in
-        result.tokens_out += reply.tokens_out
-        try:
-            return AiReport.model_validate_json(reply.text)
-        except ValidationError as error:
-            logger.warning("The AI answer has the wrong shape: %s", error)
-    raise SourceError("The AI did not give a usable answer. Try again.")
+def write_report(state: State, runtime: Runtime[Job]) -> State:
+    """The Analyst: explain what is happening, with proof."""
+    job, points = runtime.context, state["plan"].points
+    rejected = state.get("rejected", [])
+    job.on_step("rewrite" if rejected else "analyst")
+    instructions = prompts.INSTRUCTIONS
+    parts = {
+        "evidence": describe_evidence(state["evidence"]),
+        "counted_facts": state["facts"],
+        "missing_data": state["missing"] + state["skipped"],
+        "question": state["question"],
+    }
+    if points:
+        instructions += prompts.POINTS_RULE
+        parts["points_to_cover"] = points
+    if rejected:
+        instructions += prompts.RETRY_RULE
+        parts["rejected_claims"] = [item.model_dump() for item in rejected]
+
+    this_round = state.get("round", 0) + 1
+    try:
+        tries = 1 if rejected else 2
+        draft = job.ask(AiReport, instructions, parts, ANALYST_SECONDS, tries)
+    except SourceError as error:
+        if not rejected:
+            raise  # there is no report at all
+        logger.warning("No second report, so the first one stays: %s", error)
+        draft = None
+    return {"draft": draft, "round": this_round}
+
+
+def check_ids(state: State, runtime: Runtime[Job]) -> State:
+    """Remove claims with missing or made-up evidence IDs. No AI is used here."""
+    report = check_report(
+        state["draft"],
+        state["evidence"],
+        state["known_ids"],
+        state["question"],
+        runtime.context.project.jira_project_key,
+        state["missing"],
+    )
+    if report.removed:
+        logger.warning("Removed %d AI sentences", len(report.removed))
+    report.plan = state["plan"]
+    report.rewritten = state["round"] > 1
+    return {"candidate": report}
+
+
+def check_claims(state: State, runtime: Runtime[Job]) -> State:
+    """The Verifier: does the proof really support each claim?"""
+    job, report, best = runtime.context, state["candidate"], state.get("best")
+    job.on_step("verifier")
+    missing = state["missing"] + state["skipped"]
+    try:
+        checks = job.ask(
+            verifier.Checks,
+            verifier.INSTRUCTIONS,
+            verifier.build_parts(report, state["evidence"], state["facts"], missing),
+            VERIFIER_SECONDS,
+        )
+    except SourceError as error:
+        logger.warning("The second check did not run: %s", error)
+        if best is None:
+            best = report.model_copy(update={"second_check": "failed"})
+        return {"best": best, "rejected": []}
+    checked = verifier.apply_checks(report, checks)
+    if best is None or count_problems(checked) <= count_problems(best):
+        best = checked
+    return {"best": best, "rejected": checked.not_supported}
+
+
+def count_problems(report: Report) -> tuple[bool, int]:
+    """Losing the short answer is worse than losing findings."""
+    lost_answer = report.answer == verifier.ANSWER_NOT_SUPPORTED
+    return lost_answer, len(report.not_supported)
+
+
+def finish(state: State, runtime: Runtime[Job]) -> State:
+    result = runtime.context.result
+    result.report = state.get("best") or state["candidate"]
+    result.status = "partial" if state["is_partial"] else "done"
+    return {}
+
+
+# The choices of the workflow. Each one returns the name of the next step.
+
+
+def after_analyst(state: State) -> str:
+    return "finish" if state["draft"] is None else "check_ids"
+
+
+def after_check_ids(_: State, runtime: Runtime[Job]) -> str:
+    return "verifier" if "verifier" in runtime.context.steps else "finish"
+
+
+def after_verifier(state: State, runtime: Runtime[Job]) -> str:
+    job = runtime.context
+    try_again = (
+        state["rejected"]
+        and state["round"] == 1
+        and job.result.ai_calls + 2 <= MAX_AI_CALLS
+        and job.seconds_left() >= SECOND_ROUND_SECONDS
+    )
+    return "analyst" if try_again else "finish"
+
+
+def build_workflow():
+    graph = StateGraph(State, context_schema=Job)
+    graph.add_node("planner", make_plan)
+    graph.add_node("collect", collect)
+    graph.add_node("analyst", write_report)
+    graph.add_node("check_ids", check_ids)
+    graph.add_node("verifier", check_claims)
+    graph.add_node("finish", finish)
+
+    graph.add_edge(START, "planner")
+    graph.add_edge("planner", "collect")
+    graph.add_edge("collect", "analyst")
+    graph.add_conditional_edges("analyst", after_analyst, ["check_ids", "finish"])
+    graph.add_conditional_edges("check_ids", after_check_ids, ["verifier", "finish"])
+    graph.add_conditional_edges("verifier", after_verifier, ["analyst", "finish"])
+    graph.add_edge("finish", END)
+    return graph.compile(name="investigation")
+
+
+WORKFLOW = build_workflow()
+
+
+def investigate(
+    project: Project,
+    question: str,
+    settings: Settings,
+    steps: Sequence[str] = OPTIONAL_STEPS,
+    on_step: Callable[[str], None] = lambda step: None,
+) -> Result:
+    started = time.monotonic()
+    result = Result(status="failed", model=settings.gemini_model)
+    job = Job(project, settings, steps, on_step, result, started + MAX_SECONDS)
+    try:
+        WORKFLOW.invoke({"question": question}, context=job)
+    except SourceError as error:
+        result.error = str(error)
+    result.seconds = round(time.monotonic() - started, 1)
+    return result

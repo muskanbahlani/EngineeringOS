@@ -245,6 +245,16 @@ def show_history(reports: list[dict]) -> None:
     )
 
 
+# What the page says while each step of the backend runs.
+STEPS = {
+    "planner": "Step 1 of 4: The AI is planning what to look for",
+    "collect": "Step 2 of 4: Reading Jira, GitHub and your documents",
+    "analyst": "Step 3 of 4: The AI is writing the report",
+    "verifier": "Step 4 of 4: The AI is checking the proof of each sentence",
+    "rewrite": "The check found a problem, so the AI is writing the report again",
+}
+
+
 def show_report(path: str) -> None:
     report_path = f"{path}/{st.session_state.report_id}"
 
@@ -259,12 +269,11 @@ def show_report(path: str) -> None:
         # again, not the whole page.
         @st.fragment(run_every=2)
         def wait() -> None:
-            if load()["status"] not in ("queued", "running"):
+            newest = load()
+            if newest["status"] not in ("queued", "running"):
                 st.rerun()
-            st.info(
-                "Reading Jira, GitHub and your documents, then asking the AI. "
-                "Please wait."
-            )
+            step = STEPS.get(newest["step"], "Starting")
+            st.info(f"{step}. Please wait.")
 
         wait()
         return
