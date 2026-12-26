@@ -41,12 +41,14 @@ How to fill in the report:
   those. If it asks why the project or a task is late or stuck, give the causes and not
   a list of late or blocked tasks: one sentence for each line in "stuck_lines" that
   matters, the longest line first. Say in words what is not done yet, why (such as no
-  owner, no reviewer, or something that has not arrived), and the most important work
-  that it holds up. Write for a reader who does not know the task numbers: name the
-  work first and put the number after it, such as "the login page (ABC-7)". If the
-  question can be answered with yes or no, start with the word that fits the whole
-  question. If the evidence does not answer the question, say "Could not confirm" and
-  why.
+  owner, no reviewer, or something that has not arrived), and the next steps that it
+  holds up, starting with the one directly after it. Write for a reader who does not
+  know the task numbers: describe the work in your own words and put the number after
+  it. For a task named "Write login page", say "the login page (ABC-7) is not written".
+  If the question can be answered with yes or no, start with the word that fits the
+  whole question. But if the sources only do not mention it, start with "No source says
+  so", because that is not the same as "No". If the evidence does not
+  answer the question, say "Could not confirm" and why.
 - findings: The claims that support the answer, most important first, at most 8. Each
   one says a single thing and lists the evidence_ids that prove it. Use kind "fact"
   if a source says it. Use kind "inference" if you worked it out by joining sources.

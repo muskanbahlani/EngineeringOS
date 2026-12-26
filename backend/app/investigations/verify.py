@@ -20,6 +20,9 @@ ANSWER_REMOVED = (
 )
 
 
+CODES_IN_BRACKETS = re.compile(r"\s*[(\[]E\d+(?:(?:,| and|, and)\s*E\d+)*[)\]]")
+
+
 class CheckedFinding(Finding):
     # What the Verifier said about the proof of this claim.
     check: Literal["supported", "weak", "not_checked"] = "not_checked"
@@ -62,6 +65,14 @@ def find_ids(text: str, project_key: str | None) -> set[str]:
     return ids
 
 
+def hide_codes(text: str, evidence: list[Evidence]) -> str:
+    """The reader does not know codes such as E34. Remove "(E34)", and write the name
+    of the record where a code is part of a sentence."""
+    names = {item.evidence_id: item.record_id for item in evidence}
+    text = CODES_IN_BRACKETS.sub("", text)
+    return re.sub(r"\bE\d+\b", lambda code: names.get(code[0], code[0]), text)
+
+
 def check_report(
     draft: AiReport,
     evidence: list[Evidence],
@@ -70,6 +81,14 @@ def check_report(
     project_key: str | None,
     missing: list[str],
 ) -> Report:
+    draft = draft.model_copy(deep=True)
+    draft.answer = hide_codes(draft.answer, evidence)
+    for finding in draft.findings:
+        finding.claim = hide_codes(finding.claim, evidence)
+    for step in draft.next_steps:
+        step.action = hide_codes(step.action, evidence)
+    draft.not_confirmed = [hide_codes(text, evidence) for text in draft.not_confirmed]
+
     evidence_ids = {item.evidence_id for item in evidence}
     removed = []
 

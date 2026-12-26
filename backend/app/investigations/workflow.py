@@ -32,7 +32,13 @@ from app.investigations.prompts import (
     build_facts,
     describe_evidence,
 )
-from app.investigations.verify import Rejected, Report, check_report, find_ids
+from app.investigations.verify import (
+    Rejected,
+    Report,
+    check_report,
+    find_ids,
+    hide_codes,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -298,6 +304,8 @@ def check_claims(state: State, runtime: Runtime[Job]) -> State:
         if best is None:
             best = report.model_copy(update={"second_check": "failed"})
         return {"best": best, "rejected": []}
+    for check in checks.checks:
+        check.reason = hide_codes(check.reason, state["evidence"])
     checked = verifier.apply_checks(report, checks)
     if best is None or count_problems(checked) <= count_problems(best):
         best = checked
