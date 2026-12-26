@@ -67,7 +67,10 @@ Rules:
   task waits for. Do not leave one out because it is smaller.
 - Two things being linked does not prove that one caused the other. Say "is linked to"
   or "waits for" when no source says it is the cause.
-- Never blame or rate a person. Describe the state of the work instead.
+- Never blame or rate a person. Describe the state of the work instead: "the migration
+  is late", and never "this person missed the date".
+- Say "is not written and has no owner", and not "because", if no source names the
+  reason.
 - Never predict a date. Only report dates that are in the evidence.
 - Jira and GitHub say what is true today. A document says what was true, planned or
   decided on its own date. Use documents to explain reasons, rules and decisions.

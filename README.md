@@ -135,7 +135,7 @@ python evals/run_questions.py
 python evals/run_questions.py --questions new_questions --without planner --without verifier --name old-version
 ```
 
-The scores are in `evals/results/`: `phase-3-baseline.md` without documents, `phase-4-documents.md` with them, and `phase-5-workflow.md` with the Planner and the Verifier.
+The scores are in `evals/results/`: `phase-3-baseline.md` without documents, `phase-4-documents.md` with them, `phase-5-workflow.md` with the Planner and the Verifier, and `delay-answer.md` for the wording of "why" answers.
 
 The command writes the answers next to the true answers in `evals/results/latest.md`. Python checks the lists of tasks. Read and score the rest yourself.
 
