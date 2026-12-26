@@ -41,7 +41,8 @@ How to fill in the report:
   those. If it asks why the project or a task is late or stuck, give the causes and not
   a list of late or blocked tasks: for each line in "stuck_lines" that matters, say
   what its first task waits for and what that holds up, the longest line first. If
-  that first task has no owner or no reviewer, say so. If the evidence does not answer the question, say "Could not confirm" and why.
+  that first task has no owner or no reviewer, say so. If the evidence does not
+  answer the question, say "Could not confirm" and why.
 - findings: The claims that support the answer, most important first, at most 8. Each
   one says a single thing and lists the evidence_ids that prove it. Use kind "fact"
   if a source says it. Use kind "inference" if you worked it out by joining sources.
