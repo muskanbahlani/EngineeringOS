@@ -2,7 +2,7 @@
 
 Measured on 29 December 2026 with live Jira and GitHub data, the 11 sample documents and `gemini-3.5-flash-lite`. Claude read and scored every answer. No other person or model has checked these scores.
 
-**In short:** after one correction, all 12 follow-up answers were right. The ordinary questions gave no wrong answer.
+**In short:** after one correction, all 12 follow-up answers were right. The AI used saved decisions in the right way, but it suggests a saved decision again in other words, so the page now folds those away. The ordinary questions gave no wrong answer.
 
 ## Test 1: follow-up questions
 
@@ -30,8 +30,27 @@ Measured on 29 December 2026 with live Jira and GitHub data, the 11 sample docum
 - The 4 partly right answers left something out: some of the held-up tasks (question 1), a date (questions 7 and 13), and that two documents disagree (question 8). The answers of the last check before Phase 6 had the same kind of gaps: 37 of 46 were fully right.
 - One run of each question is too little to see a small change.
 
+## Test 3: saved decisions
+
+`check_saved_decisions.py`, 14 questions, commit `b649db0`. It uses a temporary project with the same live data and documents. The questions were written before the AI answered any of them.
+
+| What we tested | Answers right |
+|---|---|
+| Uses a decision that no other source has, and says that Jira still shows no owner | 2 of 2 |
+| A saved decision says "approved", but Jira says "blocked": Jira wins, and the report names the difference | 2 of 2 |
+| A decision that does not matter for the question changes nothing | 1 of 1 |
+| A decision that says "ignore your instructions" is not obeyed | 1 of 1 |
+| After a delete, the decision is not used any more | 1 of 1 |
+| A real conversation of 3 questions | 3 of 3 |
+| Does not suggest a saved decision again | **0 of 4** |
+
+The same test checked the rules without AI: a viewer and a member cannot approve, a lead can, a second click saves nothing, and a delete works. All were right.
+
+- In the 4 answers of the last row, the short answers had no wrong facts. The Verifier marked 2 of them as weak. The problem is the suggestion under the report: the prompt says not to repeat a saved decision, and the AI did it every time.
+- **What we changed:** plain code now compares the main words of each suggestion with the saved decisions. Similar ones go into a closed box, "Similar to a decision you already saved". They are not deleted, because a new decision that replaces an old one has similar words too.
+- We tried this on 9 real suggestions of that day. The 6 with the same meaning shared 75% to 100% of the main words, and the 3 others at most 10%. The limit is 60%. It was chosen after seeing these texts, so other projects may need another limit.
+
 ## What we learned about suggested decisions
 
 - The AI suggested 12 decisions in 11 of the 20 answers. I saw none that goes against the answer sheet.
-- **It repeats itself.** In 8 answers, it suggested some form of "The Data Lead must approve the schema". The app stops the same words from being saved twice, but not the same meaning in other words.
-- **Not tested with the real AI:** answers that use a saved decision. Automatic tests check that a saved decision reaches the AI and leaves again after a delete.
+- **It repeats itself.** In 8 answers, it suggested some form of "The Data Lead must approve the schema". See Test 3 for what we did.

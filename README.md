@@ -126,6 +126,7 @@ One user can ask 50 questions in 24 hours. `DAILY_QUESTIONS` in `.env` changes t
 **Long-term memory: saved decisions.** The page **Saved decisions** holds what the team decided, such as "The Data Lead must approve the schema". Every new answer can use it.
 
 - The AI can suggest a decision under a report, but only one that a document proves and the Verifier supports. **Nothing is saved until a lead clicks Save.** Without this step, one wrong answer could become a "fact" for all later answers. A lead can also write a decision.
+- The AI often suggests the same decision again in other words. The page puts those in a closed box, next to the one you saved.
 - Each decision shows its source, who approved it, and when. A lead can delete it. Old reports keep their copy.
 - A decision says what was agreed, not what is true today. For the status, Jira and GitHub win.
 - A project can have 30 saved decisions, because the AI reads all of them with every question.

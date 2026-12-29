@@ -258,7 +258,7 @@ def show_suggestions(data: dict) -> None:
 
     response = get_with_login(path)
     response.raise_for_status()
-    saved = {decision["text"] for decision in response.json()}
+    saved = [decision["text"] for decision in response.json()]
     render_suggestions(suggestions, saved, project["role"] == "lead", approve)
 
 

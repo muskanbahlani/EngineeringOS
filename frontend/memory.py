@@ -1,5 +1,6 @@
 """Draws the decisions that a lead has saved, with buttons to add and delete them."""
 
+import re
 from collections.abc import Callable
 from datetime import datetime
 
@@ -48,30 +49,76 @@ def render_decisions(
                     )
 
 
+# Words that say nothing about what was decided.
+SMALL_WORDS = re.compile(
+    r"\b(?:a|an|and|are|as|at|be|before|by|can|decided|for|from|has|have|in|is|it|its"
+    r"|must|not|of|on|only|or|requires|required|stated|than|that|the|this|to|was|we"
+    r"|were|when|which|who|will|with|written|wrote|you)\b"
+)
+MONTHS = r"January|February|March|April|May|June|July|August|September|October"
+DATE = re.compile(rf"\b\d{{1,2}} (?:{MONTHS}|November|December) \d{{4}}\b")
+FILE_NAME = re.compile(r"\S+\.(?:pdf|docx|txt|md)\b(?:, page \d+)?")
+SAME_WORDS = 0.6  # tried with real suggestions, see evals/results/phase-6-memory.md
+
+
+def main_words(text: str) -> set[str]:
+    text = FILE_NAME.sub(" ", DATE.sub(" ", text)).lower()
+    return set(re.findall(r"[a-z0-9]+", SMALL_WORDS.sub(" ", text)))
+
+
+def find_similar(text: str, saved: list[str]) -> str | None:
+    """A saved decision that shares most of its main words with this text.
+
+    It cannot know if the meaning is the same: a new decision that replaces an old one
+    has similar words too. So use it only for a note, and never to hide something."""
+    words = main_words(text)
+    for other in saved:
+        shorter = min(len(words), len(main_words(other)))
+        if shorter and len(words & main_words(other)) / shorter >= SAME_WORDS:
+            return other
+    return None
+
+
 def render_suggestions(
     suggestions: list[dict],
-    saved: set[str],
+    saved: list[str],
     can_approve: bool,
     approve: Callable[[int], str | None],
 ) -> None:
     """Decisions that the AI found in the documents. They are not saved yet."""
     if not suggestions:
         return
-    st.subheader("Decisions you can save")
-    st.caption(
-        "The AI found these in your documents. If a lead saves one, later answers can "
-        "use it. Check it first."
-    )
+    new, similar = [], []
     for number, suggestion in enumerate(suggestions):
-        with st.container(border=True):
-            st.text(suggestion["text"])
-            st.text(f"Source: {suggestion['source']}")
-            if suggestion["text"] in saved:
-                st.badge("Saved", color="green")
-            elif not can_approve:
-                st.caption("Only a lead can save it.")
-            elif st.button("Save this decision", key=f"approve-{number}"):
-                if problem := approve(number):
-                    st.error(problem)
-                else:
-                    st.rerun()
+        text = suggestion["text"]
+        like = None if text in saved else find_similar(text, saved)
+        (similar if like else new).append((number, suggestion, like))
+
+    def show(items: list[tuple[int, dict, str | None]]) -> None:
+        for number, suggestion, like in items:
+            with st.container(border=True):
+                st.text(suggestion["text"])
+                st.text(f"Source: {suggestion['source']}")
+                if like:
+                    st.text(f"You already saved: {like}")
+                if suggestion["text"] in saved:
+                    st.badge("Saved", color="green")
+                elif not can_approve:
+                    st.caption("Only a lead can save it.")
+                elif st.button("Save this decision", key=f"approve-{number}"):
+                    if problem := approve(number):
+                        st.error(problem)
+                    else:
+                        st.rerun()
+
+    if new:
+        st.subheader("Decisions you can save")
+        st.caption(
+            "The AI found these in your documents. If a lead saves one, later answers "
+            "can use it. Check it first."
+        )
+        show(new)
+    if similar:
+        with st.expander(f"Similar to a decision you already saved ({len(similar)})"):
+            st.caption("Save one only if it says something new.")
+            show(similar)

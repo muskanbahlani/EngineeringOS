@@ -1,10 +1,14 @@
 """Runs the page for saved decisions with a pretend backend."""
 
+import sys
 from pathlib import Path
 
 import httpx
 import pytest
 from streamlit.testing.v1 import AppTest
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from memory import find_similar
 
 APP = str(Path(__file__).parent.parent / "app.py")
 DECISION = {
@@ -109,3 +113,58 @@ def test_a_member_can_only_read(backend):
     assert DECISION["text"] in texts(page)
     labels = {button.label for button in page.button}
     assert not {"Save decision", "Yes, delete it"} & labels
+
+
+RULE = (
+    "The Data Lead must approve the ledger schema before the migration runs, and only "
+    "when a written rollback plan exists."
+)
+# Suggestions of the real AI on 29 December 2026.
+SAME_AS_RULE = [
+    (
+        "Written on 27 November 2026, the Data Lead must approve the ledger schema before "
+        "the migration."
+    ),
+    (
+        "The Data Lead can approve the ledger schema only when a written rollback plan "
+        "exists (written on 20 November 2026)."
+    ),
+    (
+        "The Data Lead, not the Tech Lead, must approve the ledger schema before the "
+        "migration (written on 27 November 2026)."
+    ),
+    (
+        "On 27 November 2026, 05-database-migration-plan-v2.pdf, page 1 stated that the "
+        "Data Lead, not the Tech Lead, must approve the ledger schema before the migration."
+    ),
+    (
+        "The Data Lead must approve this schema before the migration runs in staging or "
+        "production (20 November 2026)."
+    ),
+    (
+        "A written rollback plan is required for the migration (written on 27 November "
+        "2026)."
+    ),
+]
+OTHERS = [
+    "We chose ExamplePay on 19 November 2026.",
+    (
+        "Every pull request needs one approval from a person who did not write it, and the "
+        "author asks for a reviewer by name (written on 12 November 2026)."
+    ),
+    (
+        "The Tech Lead wrote on 12 November 2026 that release requires all automatic tests "
+        "to pass, the end-to-end test to pass, the reconciliation report to work in "
+        "staging, and the Tech Lead to give final approval."
+    ),
+]
+
+
+@pytest.mark.parametrize("text", SAME_AS_RULE)
+def test_the_same_decision_in_other_words_is_found(text):
+    assert find_similar(text, [*OTHERS, RULE]) == RULE
+
+
+@pytest.mark.parametrize("text", OTHERS)
+def test_another_decision_is_not_similar(text):
+    assert find_similar(text, [RULE, *(t for t in OTHERS if t != text)]) is None

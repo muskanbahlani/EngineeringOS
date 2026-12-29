@@ -394,3 +394,20 @@ def test_a_member_cannot_save_a_decision(backend):
 
     assert "Save this decision" not in [button.label for button in page.button]
     assert any("Only a lead" in caption.value for caption in page.caption)
+
+
+def test_a_similar_decision_is_folded_away_but_can_be_saved(backend):
+    add_suggestion(backend)
+    backend.decisions = [{"text": "The Data Lead must approve the schema."}]
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert "Similar to a decision you already saved (1)" in [
+        expander.label for expander in page.expander
+    ]
+    assert "Decisions you can save" not in [item.value for item in page.subheader]
+    assert "You already saved: The Data Lead must approve the schema." in texts(page)
+
+    click(page, "Save this decision")
+
+    assert backend.approved == [{"investigation_id": 7, "number": 0}]
