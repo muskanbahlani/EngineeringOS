@@ -156,7 +156,7 @@ The scores are in `evals/results/`: `phase-3-baseline.md` without documents, `ph
 
 The command writes the answers next to the true answers in `evals/results/latest.md`. Python checks the lists of tasks. Read and score the rest yourself.
 
-To test 5 follow-up questions, 2 times each:
+To test 6 follow-up questions, 2 times each:
 
 ```
 python evals/check_follow_ups.py

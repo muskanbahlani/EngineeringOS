@@ -55,7 +55,9 @@ it with their answers, oldest first.
 - question: Write the new question again, so that a person who has not read the
   conversation understands it. Replace words such as "it", "that" or "the second one"
   with what they mean, with the task number if the conversation has one. If the user
-  asks if something changed, ask what changed since the date of that earlier question.
+  asks if something changed, ask what changed since the date of that earlier question,
+  and name the thing itself: if "that blocker" is a task that holds up another task,
+  ask about the task that holds it up.
   Do not answer it, and do not ask for more than the user did. If the new question is
   already clear, copy it.
 - plan: The plan for that full question.

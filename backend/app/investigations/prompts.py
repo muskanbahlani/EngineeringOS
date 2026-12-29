@@ -116,9 +116,11 @@ with their answers, oldest first. Use them only to understand the question. They
 not proof, and they can be old or wrong. Take every fact from the evidence.
 Evidence of the type "comparison" was made by code. It lists everything that is
 different now, compared with the data of an earlier answer. If the question asks what
-changed, answer from it, say since which date, and also say what the status is now. If
-it does not list a change for something, that did not change. If it says "Could not
-compare", you do not know if that changed."""
+changed, answer from it, say since which date, and also say what the status is now.
+Start with "Yes" if it lists any change for the thing in the question, also if that
+thing is still not finished or still blocks other work. If it does not list a change
+for something, that did not change. If it says "Could not compare", you do not know if
+that changed."""
 
 RETRY_RULE = """
 
