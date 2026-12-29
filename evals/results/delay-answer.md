@@ -21,16 +21,24 @@ By the strict rule for the whole report, which wants every task that is held up,
 
 ## Did anything else get worse?
 
-| | First change | Second change | Third change |
-|---|---|---|---|
-| Questions 1 to 10, full | 15 of 20 | 24 of 30 | 13 of 15 |
-| Questions 11 to 20, full | 19 of 20 | 28 of 30 | not measured |
-| Wrong | 0 | 0 | 0 |
+The last column is the final version, commit `f90506b`, measured on 29 December 2026.
 
-**Not finished:** the free AI limit of the day ran out during the check of the third change.
+| | First change | Second change | Third change | Final |
+|---|---|---|---|---|
+| Questions 1 to 10, full | 15 of 20 | 24 of 30 | 13 of 15 | 16 of 20 |
+| Questions 11 to 20, full | 19 of 20 | 28 of 30 | not measured | 18 of 20 |
+| Wrong | 0 | 0 | 0 | 0 |
+
+These differences are too small to mean anything. The third change was not finished, because the free AI limit of that day ran out. The old version was not measured again on these 20 questions.
 
 ## Found while reading
 
 - 3 of 72 reports after the second change showed codes such as "(E34)" to the reader. Plain code now removes them. After that, 0 of 23 reports had one.
-- One answer said "No" where the sources only say nothing (question 13). The instructions now ask for "No source says so". **Not measured yet.**
-- One answer to question 7 said that a person "missed the due date". The instructions now forbid this more clearly. **Not measured yet.**
+- One answer said "No" where the sources only say nothing (question 13). The instructions now ask for "No source says so", and 5 of 5 answers in the final version start with it.
+- One answer to question 7 said that a person "missed the due date". The instructions now forbid this more clearly, and 0 of 5 answers in the final version do it.
+
+## Still weak in the final version
+
+- 5 of the 9 partial answers, out of 46, only miss a date that the documents give, such as "the script was ready on 1 December".
+- 12 of 46 short answers have the label "Weak proof", 5 of them on question 7, although no answer was wrong. So the Verifier is sometimes too careful.
+- One answer to the delay question had the order wrong: it put the schema approval after the migration.
