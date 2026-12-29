@@ -100,6 +100,9 @@ def test_a_version_can_be_chosen(monkeypatch, tmp_path):
     assert run_questions.main() == 0
 
     assert len(asked) == 10
+    monkeypatch.setattr("sys.argv", ["run_questions.py", "--times=2", "--only=1"])
+    run_questions.main()
+    assert asked[10:] == [("Why is Payment Platform V2 delayed?", [])] * 2
     assert asked[0] == (
         "What has to happen before the database migration can run?",
         ["--without=planner", "--model=other"],

@@ -51,7 +51,9 @@ def describe_lines(issues: list[Issue], pulls: list[PullRequest]) -> list[dict]:
                 for pull in pulls
                 if key in pull.details.linked_tasks
             ],
-            "holds_up": holds_up,
+            "holds_up": [
+                f"{held} {hide_private(tasks[held].title)}" for held in holds_up
+            ],
         }
         for key, holds_up in first_in_line(tasks).items()
     ]

@@ -253,3 +253,17 @@ def test_the_verifier_can_be_tested_alone(db, outside, settings):
     outside.answers["/_edge/tenant_info"] = httpx.ConnectError("refused")
     with pytest.raises(SourceError, match="Could not connect to Jira"):
         judge(project, {"answer": claim, "findings": [claim]}, settings)
+
+
+def test_the_reader_never_sees_evidence_codes(run, outside):
+    weak = checks({0: "weak"})
+    weak["checks"][0]["reason"] = "E1 does not say it."
+    outside.ai_says(weak, step="verifier")
+    claim = {**GOOD, "claim": "It is blocked [E1, E2] and the E2E test waits."}
+    answer = "It waits (E1). E2 says so (E1 and E2)."
+
+    report = run(replies=[{**REPLY, "answer": answer, "findings": [claim]}]).report
+
+    assert report.answer == "It waits. PAY-13 says so."
+    assert report.findings[0].claim == "It is blocked and the E2E test waits."
+    assert report.answer_why_weak == "PAY-12 does not say it."

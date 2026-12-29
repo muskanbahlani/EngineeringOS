@@ -38,7 +38,17 @@ only from these.
 How to fill in the report:
 - answer: Answer the question directly in at most 4 short sentences. If the question
   asks which tasks or pull requests, name the ID of every one that matches, and only
-  those. If the evidence does not answer the question, say "Could not confirm" and why.
+  those. If it asks why the project or a task is late or stuck, give the causes and not
+  a list of late or blocked tasks: one sentence for each line in "stuck_lines" that
+  matters, the longest line first. Say in words what is not done yet, why (such as no
+  owner, no reviewer, or something that has not arrived), and the next steps that it
+  holds up, starting with the one directly after it. Write for a reader who does not
+  know the task numbers: describe the work in your own words and put the number after
+  it. For a task named "Write login page", say "the login page (ABC-7) is not written".
+  If the question can be answered with yes or no, start with the word that fits the
+  whole question. But if the sources only do not mention it, start with "No source says
+  so", because that is not the same as "No". If the evidence does not
+  answer the question, say "Could not confirm" and why.
 - findings: The claims that support the answer, most important first, at most 8. Each
   one says a single thing and lists the evidence_ids that prove it. Use kind "fact"
   if a source says it. Use kind "inference" if you worked it out by joining sources.
@@ -57,7 +67,10 @@ Rules:
   task waits for. Do not leave one out because it is smaller.
 - Two things being linked does not prove that one caused the other. Say "is linked to"
   or "waits for" when no source says it is the cause.
-- Never blame or rate a person. Describe the state of the work instead.
+- Never blame or rate a person. Describe the state of the work instead: "the migration
+  is late", and never "this person missed the date".
+- Say "is not written and has no owner", and not "because", if no source names the
+  reason.
 - Never predict a date. Only report dates that are in the evidence.
 - Jira and GitHub say what is true today. A document says what was true, planned or
   decided on its own date. Use documents to explain reasons, rules and decisions.
