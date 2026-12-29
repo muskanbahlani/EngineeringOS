@@ -150,6 +150,11 @@ class Investigation(Base):
     user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
+    # The earlier question that this one continues. Following these links back gives
+    # the whole conversation.
+    follows_id: Mapped[int | None] = mapped_column(
+        ForeignKey("investigations.id", ondelete="SET NULL")
+    )
     question: Mapped[str] = mapped_column(Text)
     # "partial" means the report is ready, but a source could not be read.
     status: Mapped[str] = mapped_column(String(20), server_default="queued")
@@ -191,3 +196,25 @@ class InvestigationEvidence(Base):
     url: Mapped[str | None] = mapped_column(Text)
     source_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Decision(Base):
+    """Something the team decided. A row exists only after a lead approved it."""
+
+    __tablename__ = "project_memory"
+    __table_args__ = (UniqueConstraint("project_id", "text"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE")
+    )
+    text: Mapped[str] = mapped_column(Text)
+    # Where it was decided, for example "notes.md, 4 December 2026".
+    source: Mapped[str] = mapped_column(Text)
+    # The decision stays when the user who approved it is deleted.
+    approved_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

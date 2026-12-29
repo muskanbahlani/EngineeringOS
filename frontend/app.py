@@ -7,8 +7,16 @@ import httpx
 import streamlit as st
 from dashboard import render_dashboard
 from documents import render_documents, render_upload
+from memory import render_add, render_decisions, render_suggestions
 from report import render_report
 
+# The pages of one project, and the names of their buttons.
+PAGES = {
+    "dashboard": "Dashboard",
+    "ask": "Ask the AI",
+    "documents": "Documents",
+    "memory": "Saved decisions",
+}
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
 
 
@@ -96,15 +104,19 @@ def forget_dashboard() -> None:
     st.session_state.pop("dashboard", None)
 
 
+def show_page_buttons(current: str) -> None:
+    """The buttons at the top, to go to the other pages of this project."""
+    others = {page: name for page, name in PAGES.items() if page != current}
+    columns = st.columns(len(PAGES))
+    columns[0].button("All projects", on_click=close_project, width="stretch")
+    for column, (page, name) in zip(columns[1:], others.items(), strict=True):
+        column.button(name, on_click=open_page, args=[page], width="stretch")
+
+
 def show_dashboard() -> None:
     project = st.session_state.project
-    back, ask, documents, refresh, _ = st.columns([1, 1, 1, 1, 1])
-    back.button("All projects", on_click=close_project, width="stretch")
-    ask.button("Ask the AI", on_click=open_page, args=["ask"], width="stretch")
-    documents.button(
-        "Documents", on_click=open_page, args=["documents"], width="stretch"
-    )
-    refresh.button("Refresh", on_click=forget_dashboard, width="stretch")
+    show_page_buttons("dashboard")
+    st.button("Refresh", on_click=forget_dashboard)
 
     # Streamlit runs this file again after every click. Keep the data, so that
     # only "Refresh" asks Jira and GitHub again.
@@ -124,14 +136,7 @@ def show_dashboard() -> None:
 def show_ask_page() -> None:
     project = st.session_state.project
     path = f"/projects/{project['id']}/investigations"
-    back, dashboard, documents, _ = st.columns([1, 1, 1, 2])
-    back.button("All projects", on_click=close_project, width="stretch")
-    dashboard.button(
-        "Dashboard", on_click=open_page, args=["dashboard"], width="stretch"
-    )
-    documents.button(
-        "Documents", on_click=open_page, args=["documents"], width="stretch"
-    )
+    show_page_buttons("ask")
 
     st.title("Ask the AI")
     st.text(project["name"])
@@ -155,12 +160,7 @@ def show_ask_page() -> None:
 def show_documents_page() -> None:
     project = st.session_state.project
     path = f"/projects/{project['id']}/documents"
-    back, dashboard, ask, _ = st.columns([1, 1, 1, 2])
-    back.button("All projects", on_click=close_project, width="stretch")
-    dashboard.button(
-        "Dashboard", on_click=open_page, args=["dashboard"], width="stretch"
-    )
-    ask.button("Ask the AI", on_click=open_page, args=["ask"], width="stretch")
+    show_page_buttons("documents")
 
     st.title("Documents")
     st.text(project["name"])
@@ -204,8 +204,67 @@ def show_documents_page() -> None:
         wait()
 
 
-def start_report(path: str, question: str) -> bool:
-    response = call_with_login("POST", path, json={"question": question})
+def refusal(response: httpx.Response) -> str | None:
+    """Why the backend did not save a decision, or nothing if it did."""
+    if response.status_code == 422:
+        return "Please fill in both fields, with at least 3 characters."
+    if response.status_code in (403, 404, 409):
+        return response.json()["detail"]
+    response.raise_for_status()
+    return None
+
+
+def show_memory_page() -> None:
+    project = st.session_state.project
+    path = f"/projects/{project['id']}/decisions"
+    show_page_buttons("memory")
+
+    st.title("Saved decisions")
+    st.text(project["name"])
+    st.caption(
+        "The AI reads these with every new question. For the status today, it still "
+        "reads Jira and GitHub."
+    )
+
+    def add(text: str, source: str) -> str | None:
+        new = {"text": text, "source": source}
+        return refusal(call_with_login("POST", path, json=new))
+
+    def delete(decision_id: int) -> None:
+        # 404 means that it is already gone, which is what the user wanted.
+        call_backend("DELETE", f"{path}/{decision_id}")
+
+    can_change = project["role"] == "lead"
+    if can_change:
+        render_add(add)
+    response = get_with_login(path)
+    if response.status_code == 404:
+        st.error("You cannot open this project any more.")
+        return
+    response.raise_for_status()
+    render_decisions(response.json(), can_change, delete)
+
+
+def show_suggestions(data: dict) -> None:
+    suggestions = data["report"]["decisions"]
+    if not suggestions:
+        return
+    project = st.session_state.project
+    path = f"/projects/{project['id']}/decisions"
+
+    def approve(number: int) -> str | None:
+        chosen = {"investigation_id": data["id"], "number": number}
+        return refusal(call_with_login("POST", f"{path}/approve", json=chosen))
+
+    response = get_with_login(path)
+    response.raise_for_status()
+    saved = {decision["text"] for decision in response.json()}
+    render_suggestions(suggestions, saved, project["role"] == "lead", approve)
+
+
+def start_report(path: str, question: str, follows_id: int | None = None) -> bool:
+    new = {"question": question, "follows_id": follows_id}
+    response = call_with_login("POST", path, json=new)
     if response.status_code == 202:
         open_report(response.json()["id"])
         return True
@@ -228,7 +287,9 @@ def show_history(reports: list[dict]) -> None:
         report = by_id[report_id]
         asked_at = datetime.fromisoformat(report["created_at"])
         failed = " (failed)" if report["status"] == "failed" else ""
-        return f"{asked_at:%d %b, %H:%M}: {report['question']}{failed}"
+        follow_up = "↳ " if report["follows_id"] else ""
+        question = f"{follow_up}{report['question']}{failed}"
+        return f"{asked_at:%d %b, %H:%M}: {question}"
 
     by_id = {report["id"]: report for report in reports}
     chosen = st.session_state.get("report_id")
@@ -279,14 +340,51 @@ def show_report(path: str) -> None:
         return
 
     st.header("Report")
+    show_conversation(data["earlier"])
     st.text(data["question"])
     if data["status"] == "failed":
         st.error("The report could not be made.")
         st.text(data["error"])
-        if st.button("Try again") and start_report(path, data["question"]):
+        if st.button("Try again") and start_report(
+            path, data["question"], data["follows_id"]
+        ):
             st.rerun()
         return
     render_report(data)
+    show_suggestions(data)
+    show_follow_up(path, data["id"])
+
+
+def show_conversation(earlier: list[dict]) -> None:
+    for item in earlier:
+        with st.container(border=True):
+            asked_at = datetime.fromisoformat(item["created_at"])
+            st.caption(f"Asked before, on {asked_at:%d %b %Y at %H:%M}")
+            st.text(item["question"])
+            st.text(item["answer"])
+            st.button(
+                "Open this report",
+                key=f"earlier-{item['id']}",
+                on_click=open_report,
+                args=[item["id"]],
+            )
+
+
+def show_follow_up(path: str, report_id: int) -> None:
+    st.subheader("Ask a follow-up")
+    st.caption(
+        "The AI remembers this answer and the 2 before it. It reads Jira and GitHub "
+        "again, and sees what changed."
+    )
+    with st.form(f"follow-up-{report_id}"):
+        question = st.text_input(
+            "Your follow-up question",
+            placeholder="Has that blocker changed?",
+            max_chars=500,
+        )
+        submitted = st.form_submit_button("Ask follow-up", type="primary")
+    if submitted and start_report(path, question, report_id):
+        st.rerun()
 
 
 def show_projects() -> None:
@@ -309,24 +407,13 @@ def show_projects() -> None:
             ]
             st.text("\n".join(details))
             with st.container(horizontal=True):
-                st.button(
-                    "Open dashboard",
-                    key=f"open-{project['id']}",
-                    on_click=open_project,
-                    args=[project, "dashboard"],
-                )
-                st.button(
-                    "Ask the AI",
-                    key=f"ask-{project['id']}",
-                    on_click=open_project,
-                    args=[project, "ask"],
-                )
-                st.button(
-                    "Documents",
-                    key=f"documents-{project['id']}",
-                    on_click=open_project,
-                    args=[project, "documents"],
-                )
+                for page, name in PAGES.items():
+                    st.button(
+                        "Open dashboard" if page == "dashboard" else name,
+                        key=f"{page}-{project['id']}",
+                        on_click=open_project,
+                        args=[project, page],
+                    )
 
 
 # The dashboard has tables, so it uses the full width of the window.
@@ -339,6 +426,8 @@ if "token" in st.session_state:
         show_ask_page()
     elif "project" in st.session_state and st.session_state.page == "documents":
         show_documents_page()
+    elif "project" in st.session_state and st.session_state.page == "memory":
+        show_memory_page()
     elif "project" in st.session_state:
         show_dashboard()
     else:

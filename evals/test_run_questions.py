@@ -28,6 +28,7 @@ def answer(text):
             "not_confirmed": ["The date."],
             "missing": [],
             "removed": [],
+            "decisions": [{"text": "The Data Lead approves."}],
             "not_supported": [{"claim": "It is late.", "reason": "No date."}],
         },
     }

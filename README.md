@@ -2,7 +2,7 @@
 
 A web app that answers "Why is my engineering project delayed?", with links to proof. It reads Jira, GitHub and your project documents.
 
-**Where it is now:** Phase 5. You can log in, see a live dashboard, add documents, and ask the AI a question about your project. The AI now plans first, writes, and then checks its own proof.
+**Where it is now:** Phase 6. You can log in, see a live dashboard, add documents, and ask the AI a question about your project. The AI plans first, writes, and then checks its own proof. You can ask follow-up questions, and save decisions for later answers.
 
 ## The parts
 
@@ -34,7 +34,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), and 
    ```
    python scripts/load_sample_documents.py
    ```
-5. Open http://localhost:8501 and log in as `lead@example.com`. You see Payment Platform V2. Click **Open dashboard**, **Ask the AI** or **Documents**.
+5. Open http://localhost:8501 and log in as `lead@example.com`. You see Payment Platform V2. Click **Open dashboard**, **Ask the AI**, **Documents** or **Saved decisions**.
 6. Log out, then log in as `other@example.com`. You see a different project. Neither user can open the other one's project.
 
 To stop: `docker compose down`. Your data stays saved.
@@ -115,6 +115,23 @@ If the Verifier does not accept a sentence, the Analyst writes the report one mo
 
 One user can ask 50 questions in 24 hours. `DAILY_QUESTIONS` in `.env` changes this.
 
+## How the memory works
+
+**Short-term memory: follow-up questions.** Under every report you can ask a follow-up, such as "Has that blocker changed?".
+
+1. The AI gets your new question with up to 3 earlier questions and answers of this conversation. The Planner writes your question again in full, for example "Has PAY-19 changed since 22 December?". The report shows this, so you can see if it understood you.
+2. The app **always reads Jira and GitHub again**. An old answer is never used as proof.
+3. Python, not the AI, compares the live data with the data of the earlier answers. The list of changes becomes evidence, so you can open it as proof.
+
+**Long-term memory: saved decisions.** The page **Saved decisions** holds what the team decided, such as "The Data Lead must approve the schema". Every new answer can use it.
+
+- The AI can suggest a decision under a report, but only one that a document proves and the Verifier supports. **Nothing is saved until a lead clicks Save.** Without this step, one wrong answer could become a "fact" for all later answers. A lead can also write a decision.
+- Each decision shows its source, who approved it, and when. A lead can delete it. Old reports keep their copy.
+- A decision says what was agreed, not what is true today. For the status, Jira and GitHub win.
+- A project can have 30 saved decisions, because the AI reads all of them with every question.
+
+**What the comparison cannot see:** changes in documents, and what changed and then changed back. A task description counts only as "changed".
+
 ## Compare with the true answers
 
 `evals/questions.json` holds the first 10 test questions and their answers. Three of them, and the task counts, can be checked now. Start the app, then run:
@@ -138,6 +155,12 @@ python evals/run_questions.py --questions new_questions --without planner --with
 The scores are in `evals/results/`: `phase-3-baseline.md` without documents, `phase-4-documents.md` with them, `phase-5-workflow.md` with the Planner and the Verifier, and `delay-answer.md` for the wording of "why" answers.
 
 The command writes the answers next to the true answers in `evals/results/latest.md`. Python checks the lists of tasks. Read and score the rest yourself.
+
+To test 5 follow-up questions, 2 times each:
+
+```
+python evals/check_follow_ups.py
+```
 
 To test the Verifier alone, with sentences that are false on purpose:
 

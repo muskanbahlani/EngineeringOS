@@ -24,11 +24,13 @@ QUESTIONS = FOLDER / "questions.json"
 SECONDS_FOR_EACH_AI_CALL = 5
 
 
-def ask(project: str, question: str, options: list[str]) -> dict:
+def ask(project: str, question: str, options: list[str], data: str = "") -> dict:
     compose = ["docker", "compose", "exec", "-T", "backend"]
     command = [*compose, "python", "-m", "app.manage", "ask", *options]
     command += ["--", project, question]
-    result = subprocess.run(command, check=False, capture_output=True, text=True)
+    result = subprocess.run(
+        command, check=False, capture_output=True, text=True, input=data
+    )
     if result.returncode != 0:
         sys.exit(f"Could not ask. Is the app running?\n{result.stderr}")
     return json.loads(result.stdout)
@@ -93,6 +95,7 @@ def to_text(question: dict, runs: list[dict]) -> str:
             ("Next step", [step["action"] for step in report["next_steps"]]),
             ("Not confirmed", report["not_confirmed"]),
             ("Missing", report["missing"]),
+            ("Suggested decision", [d["text"] for d in report["decisions"]]),
             ("Removed by our check", report["removed"]),
             (
                 "Removed by the Verifier",

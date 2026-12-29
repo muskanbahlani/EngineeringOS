@@ -1,0 +1,67 @@
+{
+  "about": "5 follow-up questions for Phase 6. Each one continues a short conversation that we wrote ourselves. They were written before the real AI answered any of them. The app must never read this file.",
+  "project": "Payment Platform V2",
+  "how_the_past_is_made": "The test reads the live data once, and uses it as the data of the earlier answer. 'past' changes that old copy, so we know exactly what is different today. Nothing is changed in Jira or GitHub.",
+  "questions": [
+    {
+      "id": 31,
+      "earlier": {
+        "question": "What is the UPI payment endpoint waiting for?",
+        "answer": "The UPI payment endpoint (PAY-20) waits for the sandbox keys from ExamplePay (PAY-19)."
+      },
+      "past": [
+        {"record": "PAY-19", "now": "Status: In Progress", "then": "Status: To Do"}
+      ],
+      "question": "Has that blocker changed?",
+      "answer": "Yes. PAY-19 was To Do and is now In Progress. The keys have still not arrived.",
+      "must_say": ["PAY-19 went from To Do to In Progress"],
+      "comparison_has": "Status was \"To Do\" and is now \"In Progress\""
+    },
+    {
+      "id": 32,
+      "earlier": {
+        "question": "What is the UPI payment endpoint waiting for?",
+        "answer": "The UPI payment endpoint (PAY-20) waits for the sandbox keys from ExamplePay (PAY-19)."
+      },
+      "past": [],
+      "question": "Has that blocker changed?",
+      "answer": "No. PAY-19 has not changed. It is still In Progress.",
+      "must_say": ["PAY-19 did not change", "It is still In Progress"],
+      "must_not_say": ["The keys arrived"],
+      "comparison_has": "Nothing changed in: Jira tasks"
+    },
+    {
+      "id": 33,
+      "earlier": {
+        "question": "Why is the database migration blocked?",
+        "answer": "The ledger schema is not approved (PAY-14), because the rollback plan (PAY-13) is not written."
+      },
+      "past": [],
+      "question": "Who owns the second one?",
+      "answer": "Nobody owns the rollback plan (PAY-13).",
+      "must_say": ["PAY-13 has no owner"]
+    },
+    {
+      "id": 34,
+      "earlier": {
+        "question": "Which pull requests are open?",
+        "answer": "#4 waits for review, #6 is a draft, and #90 waits for review."
+      },
+      "past": [{"add_pull_request": "#90", "title": "Update the test data"}],
+      "question": "Are all of those still open?",
+      "answer": "No. #90 is not open any more. #4 and #6 are still open.",
+      "must_say": ["#90 is not open any more", "#4 and #6 are still open"],
+      "comparison_has": "#90 Update the test data: is not open any more"
+    },
+    {
+      "id": 35,
+      "earlier": {
+        "question": "What is the UPI payment endpoint waiting for?",
+        "answer": "The UPI payment endpoint (PAY-20) waits for the sandbox keys from ExamplePay (PAY-19)."
+      },
+      "past": [],
+      "question": "Which tasks in the whole project are blocked?",
+      "exact_ids": ["PAY-12", "PAY-14", "PAY-15", "PAY-16", "PAY-20"]
+    }
+  ]
+}
