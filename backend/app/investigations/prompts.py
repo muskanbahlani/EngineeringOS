@@ -23,11 +23,17 @@ class NextStep(BaseModel):
     evidence_ids: list[str]
 
 
+class SuggestedDecision(BaseModel):
+    text: str = Field(min_length=1)
+    evidence_ids: list[str]
+
+
 class AiReport(BaseModel):
     answer: str = Field(min_length=1)
     findings: list[Finding]
     next_steps: list[NextStep]
     not_confirmed: list[str]
+    decisions: list[SuggestedDecision]
 
 
 INSTRUCTIONS = """\
@@ -56,6 +62,12 @@ How to fill in the report:
   list empty if the question does not need any.
 - not_confirmed: What the question needs but the evidence does not say. Leave out
   things that do not matter for this question.
+- decisions: At most 2 decisions or rules of the team that a document states and that
+  matter for this question, such as who must approve something. Later answers can use
+  them, if a person agrees. Write each one so that it makes sense alone, with its date.
+  Not a task status, not a plan or an open question, not the opinion of one person and
+  not your own idea. Leave out what a "memory decision" in the evidence already says.
+  Leave the list empty if there is none.
 
 Rules:
 - Use only evidence IDs from the evidence list, such as "E3". Never make one up. Write
@@ -91,6 +103,25 @@ POINTS_RULE = """
 "points_to_cover" lists what a complete answer needs. Cover each point that the
 evidence answers. Put the others in not_confirmed."""
 
+MEMORY_RULE = """
+
+Evidence of the type "memory decision" is a decision that a person of the team saved
+earlier. Use it like a document: it says what was decided, not what is true today. If
+Jira, GitHub or a newer document disagrees with it, say so in a finding."""
+
+FOLLOW_UP_RULE = """
+
+The question continues a conversation. "earlier_questions" has the questions before it
+with their answers, oldest first. Use them only to understand the question. They are
+not proof, and they can be old or wrong. Take every fact from the evidence.
+Evidence of the type "comparison" was made by code. It lists everything that is
+different now, compared with the data of an earlier answer. If the question asks what
+changed, answer from it, say since which date, and also say what the status is now.
+Start with "Yes" if it lists any change for the thing in the question, also if that
+thing is still not finished or still blocks other work. If it does not list a change
+for something, that did not change. If it says "Could not compare", you do not know if
+that changed."""
+
 RETRY_RULE = """
 
 "rejected_claims" lists sentences of your first report. A checker read their proof and
@@ -123,7 +154,9 @@ def describe_evidence(evidence: list[Evidence]) -> list[dict[str, str]]:
     for item in evidence:
         record = {
             "evidence_id": item.evidence_id,
-            "type": f"{item.source} {item.record_type}",
+            "type": "comparison"
+            if item.source == "comparison"
+            else f"{item.source} {item.record_type}",
             "record": item.record_id,
             "title": item.title,
             "content": item.content,

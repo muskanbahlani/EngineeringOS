@@ -5,12 +5,14 @@ code can check them.
 """
 
 import re
-from datetime import date, datetime
+from collections import Counter
+from datetime import UTC, date, datetime
 
 from pydantic import BaseModel
 
 from app.connectors.models import Commit, Issue, PullRequest, Record
 from app.dashboard.service import Dashboard
+from app.db.models import Decision
 from app.documents.search import Passage
 
 # Limits, so that a very large project cannot make a very large bill.
@@ -52,44 +54,33 @@ def collect_evidence(
 ) -> tuple[list[Evidence], list[str]]:
     """Return the evidence, and a note for everything that was left out."""
     notes = []
-    # Unfinished tasks explain a delay better, so they come first.
-    issues = sorted(
-        dashboard.tasks.records, key=lambda issue: issue.details.status_group == "done"
-    )
-    pulls = dashboard.pull_requests.records
+    limits = {"issue": MAX_TASKS, "pull_request": MAX_PULL_REQUESTS}
     for name, records, limit in (
-        ("tasks", issues, MAX_TASKS),
-        ("open pull requests", pulls, MAX_PULL_REQUESTS),
+        ("tasks", dashboard.tasks.records, MAX_TASKS),
+        ("open pull requests", dashboard.pull_requests.records, MAX_PULL_REQUESTS),
     ):
         if len(records) > limit:
             notes.append(f"The AI read only {limit} of the {len(records)} {name}.")
 
-    blocks: dict[str, list[str]] = {}
-    for issue in issues:
-        for blocker in issue.details.blocked_by:
-            blocks.setdefault(blocker.key, []).append(issue.record_id)
-
-    described: list[tuple[Record, str]] = [
-        *(
-            (issue, describe_issue(issue, blocks, dashboard.today))
-            for issue in issues[:MAX_TASKS]
-        ),
-        *((pull, describe_pull(pull)) for pull in pulls[:MAX_PULL_REQUESTS]),
-        *((commit, describe_commit(commit)) for commit in dashboard.commits.records),
-    ]
+    chosen, counts = [], Counter()
+    for item in describe_records(dashboard):
+        kind = item[0].record_type
+        counts[kind] += 1
+        if counts[kind] <= limits.get(kind, counts[kind]):
+            chosen.append(item)
     evidence = [
         Evidence(
             evidence_id=f"E{number}",
             source=record.source,
             record_type=record.record_type,
             record_id=record.record_id,
-            title=hide_private(record.title),
-            content=hide_private(content),
+            title=title,
+            content=content,
             url=record.url,
             source_updated_at=record.source_updated_at,
             fetched_at=record.fetched_at,
         )
-        for number, (record, content) in enumerate(described, start=1)
+        for number, (record, title, content) in enumerate(chosen, start=1)
     ]
     evidence += [
         Evidence(
@@ -106,6 +97,45 @@ def collect_evidence(
         for number, passage in enumerate(passages, start=len(evidence) + 1)
     ]
     return evidence, notes
+
+
+def describe_records(dashboard: Dashboard) -> list[tuple[Record, str, str]]:
+    """Every record with its title and its content, as text that is safe to send."""
+    # Unfinished tasks explain a delay better, so they come first.
+    issues = sorted(
+        dashboard.tasks.records, key=lambda issue: issue.details.status_group == "done"
+    )
+    blocks: dict[str, list[str]] = {}
+    for issue in issues:
+        for blocker in issue.details.blocked_by:
+            blocks.setdefault(blocker.key, []).append(issue.record_id)
+    described: list[tuple[Record, str]] = [
+        *((issue, describe_issue(issue, blocks, dashboard.today)) for issue in issues),
+        *((pull, describe_pull(pull)) for pull in dashboard.pull_requests.records),
+        *((commit, describe_commit(commit)) for commit in dashboard.commits.records),
+    ]
+    return [
+        (record, hide_private(record.title), hide_private(content))
+        for record, content in described
+    ]
+
+
+def decisions_as_evidence(decisions: list[Decision], first: int) -> list[Evidence]:
+    """Saved decisions, which a person has approved. "first" is the first number."""
+    return [
+        Evidence(
+            evidence_id=f"E{number}",
+            source="memory",
+            record_type="decision",
+            record_id=f"Saved decision {decision.id}",
+            title=hide_private(f"Decided in: {decision.source}"),
+            content=hide_private(decision.text),
+            url=None,
+            source_updated_at=decision.created_at,
+            fetched_at=datetime.now(UTC),
+        )
+        for number, decision in enumerate(decisions, start=first)
+    ]
 
 
 def describe_issue(issue: Issue, blocks: dict[str, list[str]], today: date) -> str:

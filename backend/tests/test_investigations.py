@@ -39,6 +39,7 @@ REPLY = {
     "findings": [finding("PAY-14 is blocked.", "E1")],
     "next_steps": [{"action": "Give PAY-13 an owner.", "evidence_ids": ["E2"]}],
     "not_confirmed": ["When the schema will be approved."],
+    "decisions": [],
 }
 
 

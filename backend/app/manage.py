@@ -29,6 +29,7 @@ from app.documents.extract import DocumentError
 from app.documents.search import search
 from app.documents.service import DuplicateError, add_document, index_document
 from app.investigations.document_search import FOR_THE_QUESTION
+from app.investigations.followup import Turn
 from app.investigations.judge import judge
 from app.investigations.workflow import OPTIONAL_STEPS, investigate
 
@@ -125,6 +126,11 @@ def main() -> None:
         "--without", action="append", choices=OPTIONAL_STEPS, default=[]
     )
     ask_command.add_argument("--model", help="use another Gemini model")
+    ask_command.add_argument(
+        "--follow-up",
+        action="store_true",
+        help="read the earlier questions as JSON, sent with <",
+    )
     search_command = commands.add_parser(
         "search", help="print the document parts that are closest to a text"
     )
@@ -182,7 +188,15 @@ def main() -> None:
                     update={"gemini_model": args.model or settings.gemini_model}
                 )
                 steps = [step for step in OPTIONAL_STEPS if step not in args.without]
-                result = investigate(project, args.question, chosen, steps)
+                result = investigate(
+                    project,
+                    args.question,
+                    chosen,
+                    steps,
+                    earlier=[Turn(**t) for t in json.load(sys.stdin)]
+                    if args.follow_up
+                    else [],
+                )
             print(result.model_dump_json(indent=2, ensure_ascii=True))
             return
 

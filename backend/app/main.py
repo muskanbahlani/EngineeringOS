@@ -11,6 +11,7 @@ from app.documents.routes import router as documents_router
 from app.documents.service import fail_unfinished_documents
 from app.investigations.jobs import fail_unfinished_jobs
 from app.investigations.routes import router as investigations_router
+from app.memory.routes import router as memory_router
 from app.projects.routes import router as projects_router
 
 
@@ -28,6 +29,7 @@ app.include_router(projects_router)
 app.include_router(dashboard_router)
 app.include_router(documents_router)
 app.include_router(investigations_router)
+app.include_router(memory_router)
 
 
 @app.get("/health", tags=["health"])

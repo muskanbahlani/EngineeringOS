@@ -2,11 +2,14 @@
 
 import logging
 
-from sqlalchemy import update
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db.models import Investigation, InvestigationEvidence, Project
 from app.db.session import SessionLocal
+from app.investigations.evidence import Evidence
+from app.investigations.followup import MAX_EARLIER, Turn
 from app.investigations.workflow import Result, investigate
 
 logger = logging.getLogger(__name__)
@@ -18,6 +21,9 @@ def run_investigation(investigation_id: int) -> None:
         question = investigation.question
         investigation.status = "running"
         db.commit()
+        earlier = [
+            read_turn(db, item) for item in list_earlier(db, investigation, MAX_EARLIER)
+        ]
         project = db.get_one(Project, investigation.project_id)
         db.expunge(project)  # so we can still use it after the session is closed
 
@@ -28,6 +34,7 @@ def run_investigation(investigation_id: int) -> None:
             question,
             settings,
             on_step=lambda step: save_step(investigation_id, step),
+            earlier=earlier,
         )
         save_result(investigation_id, result)
     except Exception:
@@ -35,6 +42,33 @@ def run_investigation(investigation_id: int) -> None:
         logger.exception("Investigation %d failed", investigation_id)
         error = "Something went wrong in the app. Look at its logs."
         save_result(investigation_id, Result(status="failed", error=error))
+
+
+def list_earlier(
+    db: Session, investigation: Investigation, limit: int
+) -> list[Investigation]:
+    """The questions before this one in the same conversation, oldest first."""
+    found: list[Investigation] = []
+    current = investigation
+    while current.follows_id is not None and len(found) < limit:
+        current = db.get_one(Investigation, current.follows_id)
+        found.insert(0, current)
+    return found
+
+
+def read_turn(db: Session, item: Investigation) -> Turn:
+    rows = db.scalars(
+        select(InvestigationEvidence).where(
+            InvestigationEvidence.investigation_id == item.id
+        )
+    )
+    return Turn(
+        question=item.question,
+        asked_at=item.created_at,
+        answer=item.report["answer"],
+        claims=[finding["claim"] for finding in item.report["findings"]],
+        evidence=[Evidence.model_validate(row, from_attributes=True) for row in rows],
+    )
 
 
 def save_step(investigation_id: int, step: str) -> None:

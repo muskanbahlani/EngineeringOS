@@ -134,9 +134,9 @@ def fake_embedding(text: str) -> list[float]:
 def ai_step(body: dict) -> str:
     """Which step sent this request to the AI?"""
     instructions = body["systemInstruction"]["parts"][0]["text"]
-    if instructions == planner.INSTRUCTIONS:
+    if instructions.startswith(planner.INSTRUCTIONS):
         return "planner"
-    return "verifier" if instructions == verifier.INSTRUCTIONS else "analyst"
+    return "verifier" if instructions.startswith(verifier.INSTRUCTIONS) else "analyst"
 
 
 def read_part(body: dict, tag: str) -> object:
@@ -209,6 +209,8 @@ class Outside:
                 "search_phrases": [],
                 "points": [],
             }
+            if "<earlier_questions>" in body["contents"][0]["parts"][0]["text"]:
+                reply = {"question": read_part(body, "question"), "plan": reply}
         else:
             claims = read_part(body, "claims")
             reply = checks({claim["claim_number"]: "supported" for claim in claims})

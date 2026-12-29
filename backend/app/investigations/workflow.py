@@ -21,11 +21,17 @@ from app.config import Settings
 from app.connectors.http import SourceError
 from app.dashboard.service import Dashboard, Section, build_dashboard
 from app.db.models import Project
+from app.db.session import SessionLocal
 from app.investigations import planner, prompts, verifier
 from app.investigations.ai import ask_ai
 from app.investigations.document_search import Found, find_passages
-from app.investigations.evidence import Evidence, collect_evidence
-from app.investigations.planner import READ_ALL, Plan
+from app.investigations.evidence import (
+    Evidence,
+    collect_evidence,
+    decisions_as_evidence,
+)
+from app.investigations.followup import MAX_EARLIER, Turn, compare, describe_turns
+from app.investigations.planner import READ_ALL, FollowUpPlan, Plan
 from app.investigations.prompts import (
     AiReport,
     build_data,
@@ -39,6 +45,7 @@ from app.investigations.verify import (
     find_ids,
     hide_codes,
 )
+from app.memory.service import list_decisions
 
 logger = logging.getLogger(__name__)
 
@@ -73,10 +80,12 @@ class Job:
     data are never written to a trace."""
 
     project: Project
+    question: str  # in the words of the user
     settings: Settings
     steps: Sequence[str]
     on_step: Callable[[str], None]
     result: Result
+    earlier: list[Turn]  # the questions before this one, oldest first
     deadline: float
 
     def seconds_left(self) -> float:
@@ -117,7 +126,7 @@ class Job:
 class State(TypedDict, total=False):
     """What the steps share. Each step reads what it needs and adds its result."""
 
-    question: str
+    question: str  # a follow-up is written out in full by the Planner
     plan: Plan
     evidence: list[Evidence]
     facts: dict[str, Any]
@@ -137,6 +146,8 @@ def make_plan(state: State, runtime: Runtime[Job]) -> State:
     if "planner" not in job.steps:
         return {"plan": READ_ALL}
     job.on_step("planner")
+    if job.earlier:
+        return plan_follow_up(state["question"], job)
     try:
         plan = job.ask(
             Plan,
@@ -151,6 +162,30 @@ def make_plan(state: State, runtime: Runtime[Job]) -> State:
     return {"plan": plan}
 
 
+def plan_follow_up(question: str, job: Job) -> State:
+    """Also write the question in full, so that every later step understands it."""
+    earlier = describe_turns(job.earlier)
+    try:
+        reply = job.ask(
+            FollowUpPlan,
+            planner.INSTRUCTIONS + planner.FOLLOW_UP_RULE,
+            {"earlier_questions": earlier, "question": question},
+            PLANNER_SECONDS,
+            thinking="LOW",
+        )
+    except SourceError as error:
+        logger.warning("No plan for the follow-up, so everything is read: %s", error)
+        return {"plan": READ_ALL}
+    key = job.project.jira_project_key
+    if not find_ids(reply.question, key) <= find_ids(f"{earlier} {question}", key):
+        logger.warning("The Planner named a record that nobody spoke about")
+        return {"plan": READ_ALL}
+    # It may ask what changed, so read GitHub again too, whatever the plan says.
+    sources = list(dict.fromkeys(["github", *reply.plan.sources]))
+    plan = reply.plan.model_copy(update={"sources": sources})
+    return {"plan": plan, "question": reply.question}
+
+
 def collect(state: State, runtime: Runtime[Job]) -> State:
     """Read the sources and count the facts. No AI is used here."""
     job, question, plan = runtime.context, state["question"], state["plan"]
@@ -162,7 +197,11 @@ def collect(state: State, runtime: Runtime[Job]) -> State:
         dashboard = without_github(dashboard)
         skipped.append("GitHub was not read, because the plan did not ask for it.")
     if "documents" in plan.sources:
-        found = find_passages(job.project, question, dashboard, plan.search_phrases)
+        phrases = plan.search_phrases
+        if job.earlier and question == job.question:
+            # The Planner did not write it out. "Why is that?" alone finds nothing.
+            phrases = [*phrases, job.earlier[-1].question]
+        found = find_passages(job.project, question, dashboard, phrases)
     else:
         found = Found()
         skipped.append("Documents were not read, because the plan did not ask for it.")
@@ -174,6 +213,12 @@ def collect(state: State, runtime: Runtime[Job]) -> State:
     if not evidence:
         # Without evidence the AI could only guess, so do not ask it.
         raise SourceError(" ".join(["There is no data to read.", *missing]))
+
+    with SessionLocal() as db:
+        decisions = list_decisions(db, job.project.id)
+    evidence += decisions_as_evidence(decisions, len(evidence) + 1)
+    for turn in job.earlier:
+        evidence.append(compare(turn, dashboard, len(evidence) + 1))
 
     # All records we read, also those that were too many for the AI.
     known_ids = {
@@ -251,6 +296,11 @@ def write_report(state: State, runtime: Runtime[Job]) -> State:
         "missing_data": state["missing"] + state["skipped"],
         "question": state["question"],
     }
+    if any(item.source == "memory" for item in state["evidence"]):
+        instructions += prompts.MEMORY_RULE
+    if job.earlier:
+        instructions += prompts.FOLLOW_UP_RULE
+        parts["earlier_questions"] = describe_turns(job.earlier)
     if points:
         instructions += prompts.POINTS_RULE
         parts["points_to_cover"] = points
@@ -284,6 +334,8 @@ def check_ids(state: State, runtime: Runtime[Job]) -> State:
         logger.warning("Removed %d AI sentences", len(report.removed))
     report.plan = state["plan"]
     report.rewritten = state["round"] > 1
+    if state["question"] != runtime.context.question:
+        report.understood_as = state["question"]
     return {"candidate": report}
 
 
@@ -292,17 +344,21 @@ def check_claims(state: State, runtime: Runtime[Job]) -> State:
     job, report, best = runtime.context, state["candidate"], state.get("best")
     job.on_step("verifier")
     missing = state["missing"] + state["skipped"]
+    instructions = verifier.INSTRUCTIONS
+    if job.earlier:
+        instructions += verifier.COMPARISON_RULE
     try:
         checks = job.ask(
             verifier.Checks,
-            verifier.INSTRUCTIONS,
+            instructions,
             verifier.build_parts(report, state["evidence"], state["facts"], missing),
             VERIFIER_SECONDS,
         )
     except SourceError as error:
         logger.warning("The second check did not run: %s", error)
         if best is None:
-            best = report.model_copy(update={"second_check": "failed"})
+            update = {"second_check": "failed", "decisions": []}
+            best = report.model_copy(update=update)
         return {"best": best, "rejected": []}
     for check in checks.checks:
         check.reason = hide_codes(check.reason, state["evidence"])
@@ -320,7 +376,10 @@ def count_problems(report: Report) -> tuple[bool, int]:
 
 def finish(state: State, runtime: Runtime[Job]) -> State:
     result = runtime.context.result
-    result.report = state.get("best") or state["candidate"]
+    if "best" in state:
+        result.report = state["best"]
+    else:  # the Verifier is off, and nobody may save an unchecked decision
+        result.report = state["candidate"].model_copy(update={"decisions": []})
     result.status = "partial" if state["is_partial"] else "done"
     return {}
 
@@ -375,10 +434,20 @@ def investigate(
     settings: Settings,
     steps: Sequence[str] = OPTIONAL_STEPS,
     on_step: Callable[[str], None] = lambda step: None,
+    earlier: Sequence[Turn] = (),
 ) -> Result:
     started = time.monotonic()
     result = Result(status="failed", model=settings.gemini_model)
-    job = Job(project, settings, steps, on_step, result, started + MAX_SECONDS)
+    job = Job(
+        project,
+        question,
+        settings,
+        steps,
+        on_step,
+        result,
+        list(earlier)[-MAX_EARLIER:],
+        started + MAX_SECONDS,
+    )
     try:
         WORKFLOW.invoke({"question": question}, context=job)
     except SourceError as error:

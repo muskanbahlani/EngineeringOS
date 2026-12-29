@@ -10,9 +10,17 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.investigations.evidence import Evidence
+from app.investigations.evidence import Evidence, find_date
 from app.investigations.planner import Plan
-from app.investigations.prompts import AiReport, Finding, NextStep
+from app.investigations.prompts import (
+    AiReport,
+    Finding,
+    NextStep,
+    SuggestedDecision,
+)
+
+MAX_SUGGESTIONS = 2
+MAX_DECISION = 500  # characters
 
 ANSWER_REMOVED = (
     "The short answer was removed, because it named something that does not exist. "
@@ -34,6 +42,10 @@ class Rejected(BaseModel):
     reason: str
 
 
+class CheckedDecision(SuggestedDecision):
+    source: str  # the documents that prove it, with their dates
+
+
 class Report(BaseModel):
     answer: str
     findings: list[CheckedFinding]
@@ -53,6 +65,12 @@ class Report(BaseModel):
     # Sentences that the Verifier did not accept. They are not in the report.
     not_supported: list[Rejected] = []
     rewritten: bool = False
+
+    # The two below came with Phase 6.
+    # For a follow-up question: the full question that the AI worked with.
+    understood_as: str | None = None
+    # Decisions that a lead may save. They count for nothing until then.
+    decisions: list[CheckedDecision] = []
 
 
 def find_ids(text: str, project_key: str | None) -> set[str]:
@@ -87,6 +105,8 @@ def check_report(
         finding.claim = hide_codes(finding.claim, evidence)
     for step in draft.next_steps:
         step.action = hide_codes(step.action, evidence)
+    for decision in draft.decisions:
+        decision.text = hide_codes(decision.text, evidence)
     draft.not_confirmed = [hide_codes(text, evidence) for text in draft.not_confirmed]
 
     evidence_ids = {item.evidence_id for item in evidence}
@@ -109,6 +129,22 @@ def check_report(
         removed.append(answer)
         answer = ANSWER_REMOVED
 
+    documents = {e.evidence_id: e for e in evidence if e.source == "document"}
+    decisions = [
+        CheckedDecision(
+            text=decision.text,
+            evidence_ids=decision.evidence_ids,
+            source=name_documents(
+                [documents[i] for i in decision.evidence_ids if i in documents]
+            ),
+        )
+        for decision in draft.decisions[:MAX_SUGGESTIONS]
+        # Only a document can prove a decision. So a task status, or a decision that
+        # is already saved, never comes back as a new one.
+        if documents.keys() & set(decision.evidence_ids)
+        and len(decision.text) <= MAX_DECISION
+        and is_real(decision.text, decision.evidence_ids)
+    ]
     return Report(
         answer=answer,
         findings=[
@@ -120,4 +156,13 @@ def check_report(
         not_confirmed=draft.not_confirmed,
         missing=missing,
         removed=removed,
+        decisions=decisions,
     )
+
+
+def name_documents(passages: list[Evidence]) -> str:
+    names = []
+    for item in passages:
+        date = find_date(item.title)
+        names.append(f"{item.record_id} ({date})" if date else item.record_id)
+    return "; ".join(dict.fromkeys(names))

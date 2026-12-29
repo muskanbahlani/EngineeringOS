@@ -21,6 +21,8 @@ def render_report(data: dict) -> None:
     report = data["report"]
     evidence = {item["evidence_id"]: item for item in data["evidence"]}
 
+    if report["understood_as"]:
+        st.text(f"The AI understood it as: {report['understood_as']}")
     if data["status"] == "partial":
         st.warning("This report is not complete, because some data is missing.")
     show_list(report["missing"])
@@ -129,11 +131,13 @@ def show_proof(evidence_ids: list[str], evidence: dict, key: str) -> None:
             if item["url"]:
                 st.link_button(proof_name(item), item["url"])
             else:
-                # A document has no web page, so show the part that the AI read.
+                # It has no web page, so show what the AI read.
                 with st.popover(proof_name(item)):
-                    st.caption("The document starts with:")
+                    if item["source"] == "document":
+                        st.caption("The document starts with:")
                     st.text(item["title"])
-                    st.caption("The part that the AI read:")
+                    if item["source"] == "document":
+                        st.caption("The part that the AI read:")
                     st.text(item["content"])
 
 

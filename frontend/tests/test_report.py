@@ -27,6 +27,8 @@ EVIDENCE = {
 }
 REPORT = {
     "id": 7,
+    "follows_id": None,
+    "earlier": [],
     "question": "Why is it late?",
     "status": "done",
     "step": "verifier",
@@ -62,6 +64,8 @@ REPORT = {
         "second_check": "done",
         "not_supported": [{"claim": "Ana is late.", "reason": "Nobody says so."}],
         "rewritten": True,
+        "understood_as": None,
+        "decisions": [],
     },
 }
 
@@ -69,17 +73,34 @@ REPORT = {
 @pytest.fixture
 def backend(monkeypatch):
     class Backend:
+        role = "lead"
+
         def __init__(self):
             self.reports = {}
             self.new_report = copy.deepcopy(REPORT)
             self.post_status = 202
             self.questions = []
+            self.follows = []
+            self.decisions = []
+            self.approved = []
+            self.refuse_decision = False
 
         def request(self, method, url, **kwargs):
             path = httpx.URL(url).path
             if path == "/projects":
-                answer = httpx.Response(200, json=[PROJECT])
+                project = {**PROJECT, "role": self.role}
+                answer = httpx.Response(200, json=[project])
+            elif path == "/projects/1/decisions":
+                answer = httpx.Response(200, json=self.decisions)
+            elif path == "/projects/1/decisions/approve":
+                self.approved.append(kwargs["json"])
+                answer = httpx.Response(409, json={"detail": "Already saved"})
+                if not self.refuse_decision:
+                    [item] = self.new_report["report"]["decisions"]
+                    self.decisions.append(item)
+                    answer = httpx.Response(201, json=item)
             elif method == "POST":
+                self.follows.append(kwargs["json"]["follows_id"])
                 self.questions.append(kwargs["json"]["question"])
                 answer = httpx.Response(self.post_status, json={"detail": "Too many"})
                 if self.post_status == 202:
@@ -276,3 +297,117 @@ def test_page_names_only_the_sources_of_the_plan(backend):
     captions = [caption.value for caption in page.caption]
     assert any(text.endswith("It planned to read Jira.") for text in captions)
     assert any("Left out: 1 sentence(s)" in text for text in captions)
+
+
+def test_ask_a_follow_up(backend):
+    page = open_ask_page()
+    click(page, "Ask")
+    follow_up = copy.deepcopy(REPORT)
+    follow_up.update(id=8, follows_id=7, question="Has it changed?")
+    follow_up["earlier"] = [
+        {
+            "id": 7,
+            "question": REPORT["question"],
+            "answer": "The first answer.",
+            "created_at": REPORT["created_at"],
+        }
+    ]
+    follow_up["report"]["understood_as"] = "Has PAY-14 changed?"
+    changes = {
+        "evidence_id": "E2",
+        "source": "comparison",
+        "record_type": "comparison",
+        "record_id": "Changes since 22 December 2026, 16:00",
+        "title": "What is different now",
+        "content": "PAY-14 is done now",
+        "url": None,
+        "source_updated_at": None,
+    }
+    follow_up["evidence"] = [EVIDENCE, changes]
+    follow_up["report"]["findings"][0]["evidence_ids"] = ["E2"]
+    backend.new_report = follow_up
+
+    page.text_input[1].input("Has it changed?")
+    click(page, "Ask follow-up")
+
+    assert backend.follows == [None, 7]
+    shown = texts(page)
+    assert "The first answer." in shown
+    assert "The AI understood it as: Has PAY-14 changed?" in shown
+    assert "PAY-14 is done now" in shown
+    assert not any("document starts" in caption.value for caption in page.caption)
+    assert "↳ Has it changed?" in page.selectbox[0].options[1]
+
+    click(page, "Open this report")
+    assert "The first answer." not in texts(page)
+
+
+def test_failed_follow_up_is_tried_again_as_a_follow_up(backend):
+    backend.new_report.update(
+        status="failed", report=None, error="Gemini is off.", follows_id=3
+    )
+    page = open_ask_page()
+    click(page, "Ask")
+    click(page, "Try again")
+
+    assert backend.follows == [None, 3]
+
+
+def add_suggestion(backend):
+    backend.new_report["report"]["decisions"] = [
+        {
+            "text": "The Data Lead must approve.",
+            "source": "notes.md",
+            "evidence_ids": [],
+        }
+    ]
+
+
+def test_save_a_decision_of_the_ai(backend):
+    add_suggestion(backend)
+    page = open_ask_page()
+    click(page, "Ask")
+    assert "The Data Lead must approve." in texts(page)
+
+    click(page, "Save this decision")
+
+    assert backend.approved == [{"investigation_id": 7, "number": 0}]
+    assert "Save this decision" not in [button.label for button in page.button]
+    assert any("Saved" in badge.value for badge in page.markdown)
+
+
+def test_refused_decision_says_why(backend):
+    add_suggestion(backend)
+    backend.refuse_decision = True
+    page = open_ask_page()
+    click(page, "Ask")
+    click(page, "Save this decision")
+
+    assert page.error[0].value == "Already saved"
+
+
+def test_a_member_cannot_save_a_decision(backend):
+    add_suggestion(backend)
+    backend.role = "member"
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert "Save this decision" not in [button.label for button in page.button]
+    assert any("Only a lead" in caption.value for caption in page.caption)
+
+
+def test_a_similar_decision_is_folded_away_but_can_be_saved(backend):
+    add_suggestion(backend)
+    backend.decisions = [{"text": "The Data Lead must approve the schema."}]
+    page = open_ask_page()
+    click(page, "Ask")
+
+    assert "Similar to a decision you already saved (1)" in [
+        expander.label for expander in page.expander
+    ]
+    assert "Decisions you can save" not in [item.value for item in page.subheader]
+    assert "You already saved: The Data Lead must approve the schema." in texts(page)
+
+    click(page, "Save this decision")
+
+    assert backend.approved == [{"investigation_id": 7, "number": 0}]

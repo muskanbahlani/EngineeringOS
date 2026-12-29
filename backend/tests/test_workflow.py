@@ -21,6 +21,7 @@ REPLY = {
     "findings": [GOOD, BAD],
     "next_steps": [],
     "not_confirmed": [],
+    "decisions": [],
 }
 FIXED = {**REPLY, "answer": "PAY-14 waits for approval.", "findings": [GOOD]}
 BUSY = httpx.Response(429)  # fails at once, without trying again
