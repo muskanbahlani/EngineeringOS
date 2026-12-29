@@ -43,6 +43,7 @@ services:
       JIRA_SITE: ${JIRA_SITE:-}
       JIRA_EMAIL: ${JIRA_EMAIL:-}
       JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      JIRA_WRITE_TOKEN: ${JIRA_WRITE_TOKEN:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}

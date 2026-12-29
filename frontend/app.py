@@ -1,10 +1,12 @@
 """The screens. This part only talks to the backend, never to the database."""
 
 import os
+from collections.abc import Callable
 from datetime import datetime
 
 import httpx
 import streamlit as st
+from actions import render_actions
 from dashboard import render_dashboard
 from documents import render_documents, render_upload
 from memory import render_add, render_decisions, render_suggestions
@@ -16,6 +18,7 @@ PAGES = {
     "ask": "Ask the AI",
     "documents": "Documents",
     "memory": "Saved decisions",
+    "actions": "Jira drafts",
 }
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
 
@@ -88,6 +91,7 @@ def open_project(project: dict, page: str) -> None:
 
 def close_project() -> None:
     del st.session_state.project
+    st.session_state.pop("action_id", None)
     forget_dashboard()
     open_report(None)
 
@@ -262,6 +266,69 @@ def show_suggestions(data: dict) -> None:
     render_suggestions(suggestions, saved, project["role"] == "lead", approve)
 
 
+def draft_task(report_id: int) -> Callable[[int], None]:
+    path = f"/projects/{st.session_state.project['id']}/actions"
+
+    def draft(number: int) -> None:
+        chosen = {"investigation_id": report_id, "number": number}
+        with st.spinner("The AI is writing a draft. Nothing goes to Jira yet..."):
+            response = call_with_login("POST", path, json=chosen, timeout=60)
+        if response.status_code in (403, 404, 409, 429):
+            st.error(response.json()["detail"])
+            return
+        response.raise_for_status()
+        st.session_state.action_id = response.json()["id"]
+        open_page("actions")
+        st.rerun()
+
+    return draft
+
+
+def show_actions_page() -> None:
+    project = st.session_state.project
+    path = f"/projects/{project['id']}/actions"
+    show_page_buttons("actions")
+
+    st.title("Jira drafts")
+    st.text(project["name"])
+    st.caption(
+        "Tasks that the AI drafted from its suggested next steps. A task goes to Jira "
+        "only after a lead approves it."
+    )
+
+    def send(action_id: int, what: str, text: dict | None = None) -> None:
+        """Do it, keep the message for the next run, and draw the page again."""
+        method, address = "POST", f"{path}/{action_id}/{what}"
+        if what == "edit":
+            method, address = "PUT", f"{path}/{action_id}"
+        response = call_with_login(method, address, json=text, timeout=120)
+        problem = None
+        if response.status_code == 422:
+            problem = (
+                "Please write a title (3 to 255 characters) and a description (3 to "
+                "5,000 characters)."
+            )
+        elif response.status_code in (403, 404, 409):
+            problem = response.json()["detail"]
+        else:
+            response.raise_for_status()
+        if problem:
+            st.session_state.action_problem = (action_id, problem)
+        st.session_state.action_id = action_id
+        st.rerun()
+
+    response = get_with_login(path)
+    if response.status_code == 404:
+        st.error("You cannot open this project any more.")
+        return
+    response.raise_for_status()
+    # The draft that the user works on comes first.
+    chosen = st.session_state.get("action_id")
+    actions = sorted(response.json(), key=lambda action: action["id"] != chosen)
+    problem = st.session_state.pop("action_problem", None)
+    render_actions(actions, project["role"], project["jira_project_key"], send, problem)
+
+
 def start_report(path: str, question: str, follows_id: int | None = None) -> bool:
     new = {"question": question, "follows_id": follows_id}
     response = call_with_login("POST", path, json=new)
@@ -350,7 +417,9 @@ def show_report(path: str) -> None:
         ):
             st.rerun()
         return
-    render_report(data)
+    project = st.session_state.project
+    can_draft = project["role"] in ("member", "lead") and project["jira_project_key"]
+    render_report(data, draft_task(data["id"]) if can_draft else None)
     show_suggestions(data)
     show_follow_up(path, data["id"])
 
@@ -428,6 +497,8 @@ if "token" in st.session_state:
         show_documents_page()
     elif "project" in st.session_state and st.session_state.page == "memory":
         show_memory_page()
+    elif "project" in st.session_state and st.session_state.page == "actions":
+        show_actions_page()
     elif "project" in st.session_state:
         show_dashboard()
     else:

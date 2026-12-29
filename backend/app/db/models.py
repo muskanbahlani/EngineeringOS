@@ -11,11 +11,13 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     MetaData,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -215,6 +217,79 @@ class Decision(Base):
     approved_by: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class ActionRequest(Base):
+    """A Jira task drafted by the AI. It is in Jira only after a lead approved it."""
+
+    __tablename__ = "action_requests"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'running', 'created', 'unclear', 'cancelled')",
+            name="status_known",
+        ),
+        # One suggestion of a report gives one task, whoever clicks on it.
+        Index(
+            "uq_action_requests_suggestion",
+            "investigation_id",
+            "step_number",
+            unique=True,
+            postgresql_where=text("status <> 'cancelled'"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    # Which suggested next step of which report this came from.
+    investigation_id: Mapped[int | None] = mapped_column(
+        ForeignKey("investigations.id", ondelete="SET NULL")
+    )
+    step_number: Mapped[int]
+    title: Mapped[str] = mapped_column(Text)
+    description: Mapped[str] = mapped_column(Text)
+    # "unclear" means that Jira may have created the task, but its answer was lost.
+    status: Mapped[str] = mapped_column(String(20), server_default="pending")
+    # Goes up with every change. A click on an old version of the page is refused.
+    version: Mapped[int] = mapped_column(server_default="1")
+    # Also written on the Jira task, so that we can find it if the answer is lost.
+    label: Mapped[str] = mapped_column(String(40), unique=True)
+    # True once we have tried to create it. Then we search Jira before trying again.
+    tried: Mapped[bool] = mapped_column(server_default="false")
+    error: Mapped[str | None] = mapped_column(Text)
+    jira_key: Mapped[str | None] = mapped_column(String(50))
+    requested_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class AuditLog(Base):
+    """Who did what, and when. The database refuses to change or delete a row.
+
+    The IDs are plain numbers and the email is a copy, so the history stays complete
+    when a user or a project is deleted."""
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(index=True)
+    action_request_id: Mapped[int] = mapped_column(index=True)
+    # Empty if the app did it by itself, for example after a restart.
+    user_id: Mapped[int | None]
+    user_email: Mapped[str | None] = mapped_column(String(254))
+    event: Mapped[str] = mapped_column(String(20))
+    # The text at that moment.
+    title: Mapped[str] = mapped_column(Text)
+    description: Mapped[str] = mapped_column(Text)
+    jira_key: Mapped[str | None] = mapped_column(String(50))
+    note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

@@ -1,6 +1,7 @@
 """Draws one AI report. Every link and every quoted text comes from the evidence,
 never from the AI."""
 
+from collections.abc import Callable
 from datetime import datetime
 
 import streamlit as st
@@ -17,7 +18,8 @@ CHECKS = {
 SOURCES = {"github": "GitHub", "documents": "your documents"}
 
 
-def render_report(data: dict) -> None:
+def render_report(data: dict, draft_task: Callable[[int], None] | None = None) -> None:
+    """ "draft_task" gets the number of a next step. Without it, there is no button."""
     report = data["report"]
     evidence = {item["evidence_id"]: item for item in data["evidence"]}
 
@@ -73,6 +75,8 @@ def render_report(data: dict) -> None:
         with st.container(border=True):
             st.text(step["action"])
             show_proof(step["evidence_ids"], evidence, f"step-{number}")
+            if draft_task and st.button("Draft a Jira task", key=f"draft-{number}"):
+                draft_task(number)
 
     show_work(report)
     show_evidence(data["evidence"])

@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy import text
 
+from app.actions.routes import router as actions_router
+from app.actions.service import mark_unfinished_as_unclear
 from app.auth.routes import router as auth_router
 from app.dashboard.routes import router as dashboard_router
 from app.db.session import DbSession
@@ -20,6 +22,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Jobs run inside this program, so a restart has stopped them all.
     fail_unfinished_jobs()
     fail_unfinished_documents()
+    mark_unfinished_as_unclear()
     yield
 
 
@@ -30,6 +33,7 @@ app.include_router(dashboard_router)
 app.include_router(documents_router)
 app.include_router(investigations_router)
 app.include_router(memory_router)
+app.include_router(actions_router)
 
 
 @app.get("/health", tags=["health"])
