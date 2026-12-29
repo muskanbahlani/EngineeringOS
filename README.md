@@ -162,6 +162,12 @@ To test 6 follow-up questions, 2 times each:
 python evals/check_follow_ups.py
 ```
 
+To test saved decisions, in a temporary project that is deleted at the end:
+
+```
+python evals/check_saved_decisions.py
+```
+
 To test the Verifier alone, with sentences that are false on purpose:
 
 ```
