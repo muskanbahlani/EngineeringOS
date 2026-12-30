@@ -154,15 +154,12 @@ def make_plan(state: State, runtime: Runtime[Job]) -> State:
     if "planner" not in job.steps:
         return {"plan": READ_ALL}
     job.on_step("planner")
-    instructions = planner.INSTRUCTIONS
-    if job.project.slack_channel_id:
-        instructions += planner.SLACK_RULE
     if job.earlier:
-        return plan_follow_up(state["question"], instructions, job)
+        return plan_follow_up(state["question"], job)
     try:
         plan = job.ask(
             Plan,
-            instructions,
+            planner.INSTRUCTIONS,
             {"question": state["question"]},
             PLANNER_SECONDS,
             thinking="LOW",
@@ -173,13 +170,13 @@ def make_plan(state: State, runtime: Runtime[Job]) -> State:
     return {"plan": plan}
 
 
-def plan_follow_up(question: str, instructions: str, job: Job) -> State:
+def plan_follow_up(question: str, job: Job) -> State:
     """Also write the question in full, so that every later step understands it."""
     earlier = describe_turns(job.earlier)
     try:
         reply = job.ask(
             FollowUpPlan,
-            instructions + planner.FOLLOW_UP_RULE,
+            planner.INSTRUCTIONS + planner.FOLLOW_UP_RULE,
             {"earlier_questions": earlier, "question": question},
             PLANNER_SECONDS,
             thinking="LOW",
@@ -217,16 +214,17 @@ def collect(state: State, runtime: Runtime[Job]) -> State:
         found = Found()
         skipped.append("Documents were not read, because the plan did not ask for it.")
 
-    # Without a channel, the AI may still have to answer a question about Slack.
-    slack: Section[SlackThread] = Section(state="skipped")
-    if not job.project.slack_channel_id:
-        skipped.append("Slack is not connected to this project.")
-        sources = [name for name in plan.sources if name != "slack"]
-        plan = plan.model_copy(update={"sources": sources})
-    elif "slack" in plan.sources:
+    # Slack is always read if there is a channel, like Jira. When the Planner could
+    # choose, it left Slack out for a question that only Slack could answer.
+    slack: Section[SlackThread] = Section(state="not_connected")
+    sources = [name for name in plan.sources if name != "slack"]
+    if job.project.slack_channel_id:
+        sources.append("slack")
         slack, slack_note = read_slack(job.project.slack_channel_id, job.settings)
     else:
-        skipped.append("Slack was not read, because the plan did not ask for it.")
+        # The AI may still have to answer a question about Slack.
+        skipped.append("Slack is not connected to this project.")
+    plan = plan.model_copy(update={"sources": sources})
 
     evidence, notes = collect_evidence(dashboard, found.passages)
     evidence += threads_as_evidence(

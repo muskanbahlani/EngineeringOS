@@ -75,8 +75,6 @@ def project(db):
 def run(project, slack, settings):
     def _run(question="Is there news about the keys?", reply=REPLY):
         slack.ai_says(reply)
-        if not slack.ai_replies.get("planner"):
-            slack.ai_says(plan("github", "slack"), step="planner")
         return investigate(project, question, settings)
 
     return _run
@@ -196,13 +194,13 @@ def test_a_claim_can_use_slack_as_proof_but_a_decision_cannot(run, slack):
     assert report.decisions == []
 
 
-def test_the_plan_can_leave_slack_out(run, slack):
-    slack.ai_says(plan("github"), step="planner")
+def test_slack_is_read_whatever_the_plan_says(run, slack):
+    slack.ai_says(plan("documents"), step="planner")
 
     result = run()
 
-    assert not [r for r in slack.requests if r.url.host == "slack.com"]
-    assert not any("Slack" in text for text in result.report.missing)
+    assert "slack" in {e.source for e in result.evidence}
+    assert result.report.plan.sources == ["documents", "slack"]
 
 
 def test_slack_is_off(run, slack):
@@ -223,8 +221,6 @@ def test_a_project_without_a_channel(run, slack, project, db):
 
     assert not [r for r in slack.requests if r.url.host == "slack.com"]
     assert result.report.plan.sources == []
-    [planner] = slack.ai_requests("planner")
-    assert "Slack" not in planner["systemInstruction"]["parts"][0]["text"]
     [analyst] = slack.ai_requests()
     assert "Slack is not connected" in str(read_part(analyst, "missing_data"))
     assert not any("Slack" in text for text in result.report.missing)

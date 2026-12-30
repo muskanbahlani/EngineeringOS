@@ -75,6 +75,7 @@ def to_text(question: str, truth: str, result: dict) -> str:
     if report is None:
         return "\n".join([*lines, f"- Failed: {result['error']}", ""])
     records = {e["evidence_id"]: e["record_id"] for e in result["evidence"]}
+    lines += [f"- Second check: {report['second_check']}"]
     lines += [f"- Planned to read: {', '.join(report['plan']['sources'])}"]
     lines += ["", report["answer"], ""]
     if report["answer_why_weak"]:
@@ -108,8 +109,9 @@ def main() -> int:
     texts = [to_text(question, truth, result) for (question, truth), result in pairs]
     path = FOLDER / "results" / "latest-slack.md"
     path.write_text("# Answers to score\n\n" + "\n".join(texts), encoding="utf-8")
-    print(f"{len(results)} of {len(QUESTIONS)} questions were asked. Read {path}")
-    return 0 if len(results) == len(QUESTIONS) else 1
+    answered = sum(result["report"] is not None for result in results)
+    print(f"{answered} of {len(QUESTIONS)} questions have an answer. Read {path}")
+    return 0 if answered == len(QUESTIONS) else 1
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ documents and the AI are real. Nothing is saved.
 """
 
 import sys
+import time
 
 import httpx
 from app.config import settings
@@ -12,6 +13,8 @@ from app.db.models import Project
 from app.db.session import SessionLocal
 from app.investigations.workflow import investigate
 from sqlalchemy import select
+
+SECONDS_FOR_EACH_AI_CALL = 8
 
 send_for_real = httpx.HTTPTransport.handle_request
 
@@ -52,7 +55,13 @@ def main() -> None:
     project.slack_channel_id = "C0123456789"
     for question in DATA["questions"]:  # noqa: F821
         result = investigate(project, question, chosen)
+        if result.error and "AI limit" in result.error:
+            print("The AI limit is used up. Waiting 70 seconds, then one more try.")
+            time.sleep(70)
+            result = investigate(project, question, chosen)
         print("RESULT " + result.model_dump_json(), flush=True)
+        # The free AI limit also counts requests per minute.
+        time.sleep(SECONDS_FOR_EACH_AI_CALL * result.ai_calls)
 
 
 main()

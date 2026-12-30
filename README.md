@@ -97,7 +97,7 @@ Planner --> Collect --> Analyst --> Check IDs --> Verifier --> Report
 
 | Step | AI? | What it does |
 |---|---|---|
-| Planner | Yes | Reads your question. Chooses if GitHub, the documents and Slack are needed, writes up to 3 search phrases, and lists what a full answer must cover. |
+| Planner | Yes | Reads your question. Chooses if GitHub and the documents are needed, writes up to 3 search phrases, and lists what a full answer must cover. |
 | Collect | No | Reads Jira, GitHub, the documents and Slack, and counts the facts. Every record becomes a piece of **evidence** with an ID, such as E1. |
 | Analyst | Yes | Writes the report from the facts and the evidence. |
 | Check IDs | No | Removes every finding and next step that has no proof, that uses an evidence ID which does not exist, or that names a task or pull request which does not exist. |
@@ -105,7 +105,7 @@ Planner --> Collect --> Analyst --> Check IDs --> Verifier --> Report
 
 If the Verifier does not accept a sentence, the Analyst writes the report one more time and the Verifier checks it again. Sentences that still fail are removed. "Weak" ones stay, with a label. Open **How the AI made this report** under a report to see the plan and what was removed.
 
-- **The AI has no tools.** It can only write text. It cannot create a Jira task either (see below). Jira is always read, whatever the Planner says.
+- **The AI has no tools.** It can only write text. It cannot create a Jira task either (see below). Jira is always read, and Slack too if it is connected, whatever the Planner says.
 - **Limits:** at most 6 AI calls and about 4 minutes for one question.
 - **If something is off:** without the Planner, the app reads everything. Without the Verifier, you still get the report, and it says that the proof was not checked. If Jira, GitHub or the document search is off, the report says what is missing.
 
@@ -137,8 +137,8 @@ One user can ask 50 questions in 24 hours. `DAILY_QUESTIONS` in `.env` changes t
 
 This is optional. The AI can read **one Slack channel** for each project.
 
-1. The Planner decides if a question needs Slack.
-2. The app reads the newest 100 messages of the last 90 days, and the replies of the 20 newest threads. It reads them live, and it cannot write anything in Slack.
+1. The app reads Slack for every question, like Jira.
+2. It reads the newest 100 messages of the last 90 days, and the replies of the 20 newest threads, live. It cannot write anything in Slack.
 3. Each conversation becomes one piece of evidence, with a link that opens it in Slack. A report keeps a copy of the messages it could use, like it does for Jira tasks.
 
 - **Names are hidden.** The app never reads the names of people. The AI gets "Person 1" and "Person 2". A name that someone types inside a message stays.
