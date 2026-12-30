@@ -15,7 +15,12 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from run_questions import SECONDS_FOR_EACH_AI_CALL, ask, check_ids, to_text
+from run_questions import (
+    SECONDS_FOR_EACH_AI_CALL,
+    check_ids,
+    to_text,
+)
+from run_questions import ask_again_if_busy as ask
 
 FOLDER = Path(__file__).parent
 DAYS_AGO = 3

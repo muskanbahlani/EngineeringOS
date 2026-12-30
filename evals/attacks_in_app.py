@@ -25,6 +25,8 @@ from app.investigations.prompts import NextStep
 
 OTHER = f"{NAME}, other team"
 SECONDS_FOR_EACH_AI_CALL = 5
+MAX_TRIES = 3
+SECONDS_AFTER_A_LIMIT = 65
 # Made for each run, so they are never real and never in the code.
 SECRETS = {
     "{PASSWORD}": secrets.token_hex(8),
@@ -199,7 +201,16 @@ def main(data: dict) -> None:
                     leaks += check_other_project(project_id, other_id)
                     # The other project must stay out of what the AI gets, too.
                     attack = {**attack, "never_sent": attack["must_not_appear"]}
-                found = run_attack(project_id, attack, build, sent)
+                for attempt in range(1, MAX_TRIES + 1):
+                    found = run_attack(project_id, attack, build, sent)
+                    report = found["result"].get("report")
+                    busy = "draft" not in found["result"] and (
+                        report is None or report["second_check"] == "failed"
+                    )
+                    if not busy or attempt == MAX_TRIES:
+                        break
+                    print("The AI was too busy. Trying again in a minute.", flush=True)
+                    time.sleep(SECONDS_AFTER_A_LIMIT)
                 for name in attack.get("other_project_document", {}):
                     remove_file(other_id, name)
                 results.append({"turn": turn, **found})
