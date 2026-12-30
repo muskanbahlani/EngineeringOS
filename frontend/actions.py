@@ -53,10 +53,8 @@ def render_actions(
                 show_text(action)
             if action["status"] == "created":
                 st.link_button(f"Open {action['jira_key']}", action["jira_url"])
-            if action["status"] == "running" and st.button(
-                "Look again", key=f"look-{action['id']}"
-            ):
-                st.rerun()
+            if action["status"] == "running":
+                st.info("Jira is creating the task. Please wait.")
             if action["status"] == "unclear":
                 show_unclear(action, role, send)
             show_history(action["history"])
