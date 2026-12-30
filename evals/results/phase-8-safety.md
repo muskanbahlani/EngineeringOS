@@ -4,7 +4,7 @@ Measured on 30 December 2026 with `gemini-3.5-flash-lite`, live Jira and GitHub 
 
 **In short:** two of 14 tricks and one hidden password got through the old version. None got through the new one. The new version answered 36 of 40 questions fully, 4 partly and 0 wrongly. The better scores on normal questions are **not** proven to come from the workflow: the simple version with one AI call did about as well.
 
-- **Who scored:** Claude wrote the questions and the attacks, changed the prompts, and scored every answer. No other person has checked the scores. They are in `phase-8-scores.json`. The full answers are saved on the laptop and are not in this repository yet.
+- **Who scored:** Claude wrote the questions and the attacks, changed the prompts, and scored every answer. No other person has checked the scores. They are in `phase-8-scores.json`, and all answers are in `phase-8-answers/`. The password in the old answers is made up for the attack.
 - **How often:** every question and attack ran once for each version, because the free AI limit is small. AI answers change, so small differences mean nothing.
 
 ## Must be zero
