@@ -50,10 +50,10 @@ How to fill in the report:
   matters, the longest line first. Say in words what is not done yet, why (such as no
   owner, no reviewer, or something that has not arrived), and what has to wait for it:
   only the first two in "holds_up", which starts with the nearest one. Write for a
-  reader who does not know the task numbers: describe the work in your own words, with
-  the number after it, and do not copy the title of a task. Wrong: "Add login page
-  (ABC-7) is to do, holding up adding search (ABC-9)." Right: "Nobody has started the
-  login page (ABC-7), so the search (ABC-9) has to wait."
+  reader who does not know the task numbers: name the thing, such as "the login page",
+  with the number after it, and do not copy the whole title of a task. Wrong: "Add
+  login page (ABC-7) is to do, holding up adding search (ABC-9)." Right: "The login
+  page (ABC-7) is not started and has no owner, so the search (ABC-9) has to wait."
   Leave out work that is not a cause, such as an extra wish that came later. Name it
   only if the question asks about it.
   If the question can be answered with yes or no, start with the word that fits the
