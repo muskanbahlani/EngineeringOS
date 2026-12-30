@@ -1,7 +1,7 @@
 """Follows the "is blocked by" links between Jira tasks. No AI is used here."""
 
 from app.connectors.models import Issue, PullRequest
-from app.investigations.evidence import hide_private
+from app.investigations.guard import hide_private
 
 
 def unfinished_blockers(start: list[Issue], tasks: dict[str, Issue]) -> list[Issue]:

@@ -14,6 +14,7 @@ from app.connectors.models import Commit, Issue, PullRequest, Record
 from app.dashboard.service import Dashboard
 from app.db.models import Decision
 from app.documents.search import Passage
+from app.investigations.guard import hide_private
 
 # Limits, so that a very large project cannot make a very large bill.
 MAX_TASKS = 200
@@ -23,17 +24,6 @@ MAX_DESCRIPTION = 1500
 MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
 DATE = re.compile(
     rf"\b(?:\d{{1,2}} {MONTH} \d{{4}}|{MONTH} \d{{1,2}}, \d{{4}}|\d{{4}}-\d\d-\d\d)\b"
-)
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
-# Keys that people paste into tasks and documents by mistake. This finds only the
-# common kinds.
-SECRET = re.compile(
-    r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"  # Amazon
-    r"|\bgh[pousr]_\w{30,}|\bgithub_pat_\w{30,}"  # GitHub
-    r"|\bAIza[\w-]{30,}"  # Google
-    r"|\bATATT[\w=-]{30,}"  # Jira
-    r"|\bsk[-_][\w-]{20,}|\bxox[abprs]-[\w-]{10,}"  # OpenAI, Stripe, Slack
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----[^-]*(?:-----END [A-Z ]*PRIVATE KEY-----)?"
 )
 
 
@@ -183,7 +173,3 @@ def find_date(text: str) -> str | None:
     """The first date in a text, for example "4 December 2026" or "2026-12-04"."""
     found = DATE.search(text)
     return found.group() if found else None
-
-
-def hide_private(text: str) -> str:
-    return EMAIL.sub("[email hidden]", SECRET.sub("[key hidden]", text))

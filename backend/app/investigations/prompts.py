@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.dashboard.service import Dashboard
 from app.investigations.evidence import Evidence, find_date
+from app.investigations.guard import hide_private_everywhere
 from app.investigations.links import describe_lines
 
 
@@ -175,6 +176,8 @@ def build_data(parts: dict[str, Any]) -> str:
 
 def wrap(tag: str, data: Any) -> str:
     """Mark where data starts and ends. Text inside cannot fake the end mark,
-    because every "<" is written in another way."""
+    because every "<" is written in another way. All data for the AI goes through
+    here, so this is also the last place that hides private things."""
+    data = hide_private_everywhere(data)
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     return f"<{tag}>\n{text}\n</{tag}>"

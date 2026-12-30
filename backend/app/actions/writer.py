@@ -12,6 +12,7 @@ from app.config import Settings
 from app.connectors.http import SourceError
 from app.investigations.ai import ask_ai
 from app.investigations.evidence import Evidence
+from app.investigations.guard import remove_links
 from app.investigations.prompts import NextStep, build_data, describe_evidence
 from app.investigations.verify import find_ids, hide_codes
 
@@ -78,8 +79,8 @@ def ask_writer(
     except (SourceError, ValidationError) as error:
         logger.warning("The AI could not write a draft: %s", error)
         return None
-    draft.title = hide_codes(draft.title, evidence)
-    draft.description = hide_codes(draft.description, evidence)
+    draft.title = remove_links(hide_codes(draft.title, evidence))
+    draft.description = remove_links(hide_codes(draft.description, evidence))
     known = "\n".join(
         [step.action, *(f"{e.record_id} {e.title} {e.content}" for e in evidence)]
     )
