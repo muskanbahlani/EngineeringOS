@@ -230,7 +230,11 @@ def test_draft_from_a_report(backend):
     chosen = {"investigation_id": 7, "number": 0}
     assert backend.sent == [("POST", "/projects/1/actions", chosen)]
     assert page.title[0].value == "Jira drafts"
-    assert page.text_input[0].value == ACTION["title"]  # the new draft is first
+    # Only the new draft is there, so nobody approves another one by mistake.
+    assert [box.value for box in page.text_input] == [ACTION["title"]]
+
+    click(page, "Show all drafts")
+    assert len(page.text_input) == 2
 
 
 def test_a_draft_that_is_refused(backend):

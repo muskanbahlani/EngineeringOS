@@ -98,6 +98,7 @@ def close_project() -> None:
 
 def open_page(page: str) -> None:
     st.session_state.page = page
+    st.session_state.pop("action_id", None)
 
 
 def open_report(report_id: int | None) -> None:
@@ -277,8 +278,8 @@ def draft_task(report_id: int) -> Callable[[int], None]:
             st.error(response.json()["detail"])
             return
         response.raise_for_status()
-        st.session_state.action_id = response.json()["id"]
         open_page("actions")
+        st.session_state.action_id = response.json()["id"]
         st.rerun()
 
     return draft
@@ -323,9 +324,12 @@ def show_actions_page() -> None:
         st.error("You cannot open this project any more.")
         return
     response.raise_for_status()
-    # The draft that the user works on comes first.
-    chosen = st.session_state.get("action_id")
-    actions = sorted(response.json(), key=lambda action: action["id"] != chosen)
+    actions = response.json()
+    # Show only the draft that the user works on, so nobody approves another one.
+    chosen = [a for a in actions if a["id"] == st.session_state.get("action_id")]
+    if chosen and len(actions) > 1:
+        st.button("Show all drafts", on_click=open_page, args=["actions"])
+        actions = chosen
     problem = st.session_state.pop("action_problem", None)
     status = {action["id"]: action["status"] for action in actions}
     if problem and status.get(problem[0]) in ("running", "created"):
