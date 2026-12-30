@@ -56,7 +56,8 @@ def main() -> None:
     for question in DATA["questions"]:  # noqa: F821
         result = investigate(project, question, chosen)
         if result.error and "AI limit" in result.error:
-            print("The AI limit is used up. Waiting 70 seconds, then one more try.")
+            message = "The AI limit is used up. Waiting 70 seconds, then one more try."
+            print(message, file=sys.stderr, flush=True)
             time.sleep(70)
             result = investigate(project, question, chosen)
         print("RESULT " + result.model_dump_json(), flush=True)

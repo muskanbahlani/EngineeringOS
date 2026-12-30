@@ -142,7 +142,7 @@ This is optional. The AI can read **one Slack channel** for each project.
 3. Each conversation becomes one piece of evidence, with a link that opens it in Slack. A report keeps a copy of the messages it could use, like it does for Jira tasks.
 
 - **Names are hidden.** The app never reads the names of people. The AI gets "Person 1" and "Person 2". A name that someone types inside a message stays.
-- **A message is not a fact.** The AI is told to treat it as what someone wrote on that date. For the status today, Jira wins. A saved decision still needs a document as proof.
+- **A message is not a fact.** The AI is told to treat it as what someone wrote on that date. So an answer that only a message proves often gets the label "Weak proof", also when it is right. For the status today, Jira wins. A saved decision still needs a document as proof.
 - **Everyone in the project can see the messages in reports**, also people who are not in that channel. So connect only a channel that the whole project may read.
 
 **To connect a channel:**
