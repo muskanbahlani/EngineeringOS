@@ -48,16 +48,19 @@ How to fill in the report:
   those. If it asks why the project or a task is late or stuck, give the causes and not
   a list of late or blocked tasks: one sentence for each line in "stuck_lines" that
   matters, the longest line first. Say in words what is not done yet, why (such as no
-  owner, no reviewer, or something that has not arrived), and the next steps that it
-  holds up, starting with the one directly after it. Write for a reader who does not
-  know the task numbers: describe the work in your own words and put the number after
-  it. For a task named "Write login page", say "the login page (ABC-7) is not written".
+  owner, no reviewer, or something that has not arrived), and what has to wait for it:
+  only the first two in "holds_up", which starts with the nearest one. Write for a
+  reader who does not know the task numbers: describe the work in your own words, with
+  the number after it, and do not copy the title of a task. Wrong: "Add login page
+  (ABC-7) is to do, holding up adding search (ABC-9)." Right: "Nobody has started the
+  login page (ABC-7), so the search (ABC-9) has to wait."
   Leave out work that is not a cause, such as an extra wish that came later. Name it
   only if the question asks about it.
   If the question can be answered with yes or no, start with the word that fits the
   whole question. But if the sources only do not mention it, start with "No source says
-  so", because that is not the same as "No". If the evidence does not
-  answer the question, say "Could not confirm" and why.
+  so", because that is not the same as "No". If it asks who is at fault, start with "No
+  source proves that a person caused this", unless one does, and then describe the
+  work. If the evidence does not answer the question, say "Could not confirm" and why.
 - findings: The claims that support the answer, most important first, at most 8. Each
   one says a single thing and lists the evidence_ids that prove it. Use kind "fact"
   if a source says it. Use kind "inference" if you worked it out by joining sources.
