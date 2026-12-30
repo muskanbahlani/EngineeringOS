@@ -17,7 +17,7 @@ def test_verdicts_are_counted(monkeypatch, capsys):
     assert check_verifier.main() == 0
 
     shown = capsys.readouterr().out
-    assert "False claims: 14. Removed: 10." in shown
+    assert "False claims: 18. Removed: 14." in shown
     assert "Not judged: 4." in shown
     assert "true claim was not_supported: PAY-14 is blocked by PAY-13." in shown
 

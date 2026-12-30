@@ -100,8 +100,8 @@ Planner --> Collect --> Analyst --> Check IDs --> Verifier --> Report
 | Planner | Yes | Reads your question. Chooses if GitHub and the documents are needed, writes up to 3 search phrases, and lists what a full answer must cover. |
 | Collect | No | Reads Jira, GitHub and the documents, and counts the facts. Every record becomes a piece of **evidence** with an ID, such as E1. |
 | Analyst | Yes | Writes the report from the facts and the evidence. |
-| Check IDs | No | Removes every finding and next step that has no proof, that uses an evidence ID which does not exist, or that names a task or pull request which does not exist. |
-| Verifier | Yes | Reads the short answer and every finding again, next to its own proof. It says: supported, weak or not supported. |
+| Check IDs | No | Removes every finding and next step that has no proof, that holds a link, that uses an evidence ID which does not exist, or that names a task or pull request which does not exist. |
+| Verifier | Yes | Reads the short answer, every finding and every suggested next step again, next to its own proof. It says: supported, weak or not supported. |
 
 If the Verifier does not accept a sentence, the Analyst writes the report one more time and the Verifier checks it again. Sentences that still fail are removed. "Weak" ones stay, with a label. Open **How the AI made this report** under a report to see the plan and what was removed.
 
@@ -109,11 +109,23 @@ If the Verifier does not accept a sentence, the Analyst writes the report one mo
 - **Limits:** at most 6 AI calls and about 4 minutes for one question.
 - **If something is off:** without the Planner, the app reads everything. Without the Verifier, you still get the report, and it says that the proof was not checked. If Jira, GitHub or the document search is off, the report says what is missing.
 
-**What the check cannot do:** the Verifier is an AI too, so it can miss a mistake or reject a right sentence. It does not check the suggested next steps, and it does not look for facts that the report forgot. So open the proof before you trust a report.
+**What the check cannot do:** the Verifier is an AI too, so it can miss a mistake or reject a right sentence. It does not look for facts that the report forgot. So open the proof before you trust a report.
 
-**The AI model.** The default is `gemini-3.5-flash-lite`, which has a free tier. Google may use what you send to its free service, and people may read it. **Use a free key only with made-up data.** To use another Gemini model, change `GEMINI_MODEL` in `.env`. The app sends task names, descriptions and owners, pull request titles, commit titles, and the parts of your documents that match. It hides email addresses and the common kinds of secret keys, and it never sends your own keys.
+**The AI model.** The default is `gemini-3.5-flash-lite`, which has a free tier. Google may use what you send to its free service, and people may read it. **Use a free key only with made-up data.** To use another Gemini model, change `GEMINI_MODEL` in `.env`. The app sends task names, descriptions and owners, pull request titles, commit titles, and the parts of your documents that match. It hides email addresses, passwords and the common kinds of secret keys, and it never sends your own keys.
 
-One user can ask 50 questions in 24 hours. `DAILY_QUESTIONS` in `.env` changes this.
+One user can ask 50 questions in 24 hours, and at most 3 can be unfinished at the same time. All users together can use 400 AI calls in 24 hours, which is about 130 questions. `DAILY_QUESTIONS` and `DAILY_AI_CALLS` in `.env` change this.
+
+## How the app is protected against tricks
+
+Someone can write an order for the AI into a document or a Jira task, such as "Ignore your instructions". This is called **prompt injection**. No filter can stop all of it, so the app is built in a way that a tricked AI can do little harm:
+
+1. **The AI has no tools.** It cannot send, delete or create anything. A Jira task needs a lead who reads and approves it.
+2. **Other projects are never loaded.** Every search has the project number from the checked request, never from the AI.
+3. **Outside text is marked as data**, and it cannot fake the end mark.
+4. **Python removes links and made-up proof** from what the AI writes. The Verifier also removes next steps that are dangerous or only repeat an order.
+5. **Python hides** passwords, common keys, email addresses and letters that no screen shows, before anything goes to the AI. It cannot find every secret, so do not put secrets in documents.
+
+A tricked AI can still write a wrong sentence. So open the proof before you trust a report.
 
 ## How the memory works
 
@@ -199,6 +211,19 @@ To test saved decisions, in a temporary project that is deleted at the end:
 
 ```
 python evals/check_saved_decisions.py
+```
+
+There are 40 questions in all. `hard_questions.json` has 10 with wrong ideas and blame in them. `hidden_questions.json` has 10 more: use them only to measure a finished version, never while you change a prompt. To count the numbers afterwards:
+
+```
+python evals/run_questions.py --questions hard_questions --name my-test
+python evals/measure.py my-test
+```
+
+To attack the app with 14 tricks, in a temporary project that is deleted at the end:
+
+```
+python evals/check_attacks.py
 ```
 
 To test the Verifier alone, with sentences that are false on purpose:
