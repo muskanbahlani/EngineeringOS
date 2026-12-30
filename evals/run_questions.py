@@ -20,6 +20,8 @@ from pathlib import Path
 
 FOLDER = Path(__file__).parent
 QUESTIONS = FOLDER / "questions.json"
+# 40 questions together. Use the hidden ones only to measure a finished version.
+FILES = ("questions", "new_questions", "hard_questions", "hidden_questions")
 # The free AI allows about 15 requests per minute.
 SECONDS_FOR_EACH_AI_CALL = 5
 
@@ -110,9 +112,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--times", type=int, default=3, help="runs of each question")
     parser.add_argument("--name", default="latest", help="name of the result files")
-    parser.add_argument(
-        "--questions", default="questions", choices=["questions", "new_questions"]
-    )
+    parser.add_argument("--questions", default="questions", choices=list(FILES))
     parser.add_argument("--only", type=int, help="the number of a single question")
     parser.add_argument(
         "--without", action="append", choices=["planner", "verifier"], default=[]
