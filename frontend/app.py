@@ -315,6 +315,7 @@ def show_actions_page() -> None:
         if problem:
             st.session_state.action_problem = (action_id, problem)
         st.session_state.action_id = action_id
+        forget_dashboard()  # a new task changes its numbers
         st.rerun()
 
     response = get_with_login(path)
@@ -326,7 +327,23 @@ def show_actions_page() -> None:
     chosen = st.session_state.get("action_id")
     actions = sorted(response.json(), key=lambda action: action["id"] != chosen)
     problem = st.session_state.pop("action_problem", None)
+    status = {action["id"]: action["status"] for action in actions}
+    if problem and status.get(problem[0]) in ("running", "created"):
+        # The second click of a double click was refused, but the first one worked.
+        problem = None
     render_actions(actions, project["role"], project["jira_project_key"], send, problem)
+
+    if "running" in status.values():
+        # Look every 2 seconds if Jira has answered, and then draw the page again.
+        @st.fragment(run_every=2)
+        def wait() -> None:
+            response = get_with_login(path)
+            newest = response.json() if response.status_code == 200 else []
+            if status != {action["id"]: action["status"] for action in newest}:
+                forget_dashboard()
+                st.rerun()
+
+        wait()
 
 
 def start_report(path: str, question: str, follows_id: int | None = None) -> bool:

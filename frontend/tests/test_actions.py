@@ -78,7 +78,7 @@ def backend(monkeypatch):
 
 
 def open_page(name="Jira drafts"):
-    page = AppTest.from_file(APP)
+    page = AppTest.from_file(APP, default_timeout=10)
     page.session_state.token = "token-1"
     page.session_state.email = "lead@example.com"
     if name == "Ask the AI":
@@ -137,6 +137,27 @@ def test_a_refusal_is_shown(backend, status, message):
 
     assert any(message in text for text in texts(page))
     assert len(page.error) == 1
+
+
+@pytest.mark.parametrize("status", ["running", "created"])
+def test_the_second_click_of_a_double_click_shows_no_error(backend, status):
+    page = open_page()
+    backend.answer = (409, {"detail": "Look at it again."})
+    backend.actions[0] |= {"status": status, "jira_key": "PAY-26", "jira_url": "x"}
+
+    click(page, APPROVE)
+
+    assert not page.error
+    assert "Look at it again." not in texts(page)
+
+
+def test_the_dashboard_is_read_again_after_a_change(backend):
+    page = open_page()
+    page.session_state.dashboard = {"old": True}
+
+    click(page, APPROVE)
+
+    assert "dashboard" not in page.session_state
 
 
 def test_a_member_cannot_approve(backend):

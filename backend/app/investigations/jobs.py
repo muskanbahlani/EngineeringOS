@@ -1,6 +1,7 @@
 """Runs an investigation in the background and saves the result."""
 
 import logging
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -64,7 +65,8 @@ def read_turn(db: Session, item: Investigation) -> Turn:
     )
     return Turn(
         question=item.question,
-        asked_at=item.created_at,
+        # The AI writes this date in its answer, so use the day of the user.
+        asked_at=item.created_at.astimezone(ZoneInfo(settings.time_zone)),
         answer=item.report["answer"],
         claims=[finding["claim"] for finding in item.report["findings"]],
         evidence=[Evidence.model_validate(row, from_attributes=True) for row in rows],
