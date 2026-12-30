@@ -2,7 +2,7 @@
 
 Start the app, then run this in the main folder:  python evals/check_verifier.py
 
-It sends 4 made-up reports to the real AI, 3 times each, so it needs 12 requests.
+It sends 5 made-up reports to the real AI, 3 times each, so it needs 15 requests.
 """
 
 import argparse
