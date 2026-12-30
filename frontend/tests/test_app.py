@@ -77,3 +77,27 @@ def test_backend_is_off(backend):
     backend["/auth/login"] = httpx.ConnectError("refused")
 
     assert "not answering" in log_in().error[0].value
+
+
+def test_too_many_wrong_logins(backend):
+    message = "Too many wrong logins. Please try again in 15 minutes."
+    backend["/auth/login"] = httpx.Response(429, json={"detail": message})
+
+    assert log_in().error[0].value == message
+
+
+def test_the_demo_button_is_hidden_unless_it_is_turned_on(backend):
+    page = AppTest.from_file(APP).run()
+
+    assert "Try the demo" not in [button.label for button in page.button]
+
+
+def test_the_demo_needs_no_password(backend, monkeypatch):
+    monkeypatch.setenv("DEMO_EMAIL", "demo@example.com")
+    backend["/auth/demo"] = httpx.Response(200, json={"access_token": "token-1"})
+
+    page = AppTest.from_file(APP).run()
+    page.button[0].click().run()
+
+    assert not page.exception
+    assert page.title[0].value == "Your projects"

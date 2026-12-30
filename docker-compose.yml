@@ -40,6 +40,7 @@ services:
     environment:
       <<: *backend-settings
       SECRET_KEY: ${SECRET_KEY:-}
+      DEMO_EMAIL: ${DEMO_EMAIL:-}
       JIRA_SITE: ${JIRA_SITE:-}
       JIRA_EMAIL: ${JIRA_EMAIL:-}
       JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
@@ -69,6 +70,7 @@ services:
     build: frontend
     environment:
       BACKEND_URL: http://backend:8000
+      DEMO_EMAIL: ${DEMO_EMAIL:-}
     ports:
       - "127.0.0.1:8501:8501"
     depends_on:

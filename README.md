@@ -12,6 +12,7 @@ A web app that answers "Why is my engineering project delayed?", with links to p
 | `embeddings/` | Runs a small AI model on your computer. It turns text into numbers, for the document search. |
 | `frontend/` | Streamlit app. The screens you see. It only talks to the backend. |
 | `scripts/` | Small helper programs |
+| `deploy/` | What you need to put the app on the internet |
 | `sample_data/` | The fake late project we test with |
 | `evals/` | The true answers for the fake project. The app must never read this. |
 
@@ -46,6 +47,12 @@ docker compose exec backend python -m app.manage set-password you@example.com
 ```
 
 http://localhost:8000/docs lists every backend address, and lets you try each one.
+
+## Put it online
+
+[deploy/README.md](deploy/README.md) shows how to run the app on a small rented server, with HTTPS, daily backups and a demo for visitors. It also says what is free and what is not.
+
+After 5 wrong passwords for one account, or 20 wrong logins in total, an internet address must wait. The app counts the last 15 minutes.
 
 ## How the dashboard counts
 
@@ -240,7 +247,7 @@ They use a separate database, so your own data is safe. GitHub also runs them on
 ## Known limits
 
 - Everyone in a project sees what the shared Jira and GitHub keys can see, even if their own account could not.
-- Login attempts are not limited yet, so do not put the app on the internet. The ports only open on your own computer.
+- `docker-compose.yml` alone is only for your own computer, because it uses a simple database password. For the internet, follow [deploy/README.md](deploy/README.md).
 - If the backend stops while a report is being made, that report fails. Click **Try again**.
 - Pictures and scanned pages in documents are not read. A Word file has no page numbers, so the report names only the file.
 - There is no screen for adding projects or members yet.

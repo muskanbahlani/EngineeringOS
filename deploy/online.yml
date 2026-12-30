@@ -1,0 +1,80 @@
+# What is different when the app is on the internet. It is added on top of
+# docker-compose.yml. On the server, COMPOSE_FILE in .env adds it for you.
+#
+# Only Caddy can be reached from outside. "!reset []" closes the other ports.
+# ":?" stops the start with an error if a value is missing.
+
+x-online: &online
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  caddy:
+    <<: *online
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Write the web address of the app in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+  frontend:
+    <<: *online
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    <<: *online
+    ports: !reset []
+    environment:
+      DATABASE_URL: postgresql+psycopg://engineeringos:${POSTGRES_PASSWORD:?Run deploy/setup.sh first}@db:5432/engineeringos
+      SECRET_KEY: ${SECRET_KEY:?Run deploy/setup.sh first}
+
+  embeddings:
+    <<: *online
+
+  db:
+    <<: *online
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run deploy/setup.sh first}
+
+  # Saves a copy of the database every day in the folder backups/.
+  backup:
+    <<: *online
+    image: pgvector/pgvector:pg18
+    entrypoint: ["bash", "/backup.sh"]
+    command: ["every-day"]
+    environment:
+      PGHOST: db
+      PGUSER: engineeringos
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Run deploy/setup.sh first}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      backend:
+        condition: service_healthy
+    # "Unhealthy" means that there is no copy from the last 26 hours.
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name '*.dump' -mmin -1560 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  caddy-data:

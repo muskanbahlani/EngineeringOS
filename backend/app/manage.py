@@ -83,8 +83,22 @@ def create_demo(db: Session) -> dict[str, str]:
             db.add(project)
             db.flush()
             db.add(ProjectMember(project_id=project.id, user_id=user.id, role="lead"))
+    if settings.demo_email:
+        add_visitor(db, settings.demo_email, DEMO[0]["project"]["name"])
     db.commit()
     return passwords
+
+
+def add_visitor(db: Session, email: str, project_name: str) -> None:
+    """The account behind "Try the demo". Nobody knows its password."""
+    if email.strip().lower() in {item["email"] for item in DEMO}:
+        sys.exit("DEMO_EMAIL must be a new address, not one of the demo leads.")
+    user = set_password(db, email, secrets.token_urlsafe(32))
+    project_id = db.scalars(
+        select(Project.id).where(Project.name == project_name).order_by(Project.id)
+    ).first()
+    if db.get(ProjectMember, (project_id, user.id)) is None:
+        db.add(ProjectMember(project_id=project_id, user_id=user.id, role="viewer"))
 
 
 def add_file(db: Session, project: Project, filename: str, data: bytes) -> str:

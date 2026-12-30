@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     secret_key: str = Field(default="", validate_default=True)
     access_token_minutes: int = 60
 
+    # Visitors can use this account without a password. Empty means no demo.
+    demo_email: str = ""
+
     # Read-only keys. SecretStr hides the value if someone prints the settings.
     jira_site: str = ""
     jira_email: str = ""
