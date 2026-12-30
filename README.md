@@ -255,6 +255,12 @@ To test saved decisions, in a temporary project that is deleted at the end:
 python evals/check_saved_decisions.py
 ```
 
+To test 5 questions with made-up Slack messages, without a Slack workspace:
+
+```
+python evals/check_slack.py
+```
+
 To test the Verifier alone, with sentences that are false on purpose:
 
 ```
