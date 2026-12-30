@@ -33,6 +33,8 @@ jobs:
           docker compose exec -T backend python -m app.manage demo > /dev/null
           python scripts/load_sample_documents.py
           python evals/check_retrieval.py
+      - name: Ask the MCP server, the way another AI app does
+        run: pytest evals/check_mcp.py
       - name: Show logs if something failed
         if: failure()
         run: docker compose logs

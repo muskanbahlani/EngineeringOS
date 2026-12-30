@@ -376,7 +376,7 @@ def show_history(reports: list[dict]) -> None:
 # What the page says while each step of the backend runs.
 STEPS = {
     "planner": "Step 1 of 4: The AI is planning what to look for",
-    "collect": "Step 2 of 4: Reading Jira, GitHub and your documents",
+    "collect": "Step 2 of 4: Reading Jira and the other sources",
     "analyst": "Step 3 of 4: The AI is writing the report",
     "verifier": "Step 4 of 4: The AI is checking the proof of each sentence",
     "rewrite": "The check found a problem, so the AI is writing the report again",
@@ -473,6 +473,7 @@ def show_projects() -> None:
                 f"Your role: {project['role']}",
                 f"Jira: {project['jira_project_key'] or 'not connected'}",
                 f"GitHub: {project['github_repo'] or 'not connected'}",
+                f"Slack: {'connected' if project['slack_channel_id'] else 'not connected'}",
             ]
             st.text("\n".join(details))
             with st.container(horizontal=True):
