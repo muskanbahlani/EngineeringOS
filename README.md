@@ -197,7 +197,9 @@ python evals/run_questions.py
 python evals/run_questions.py --questions new_questions --without planner --without verifier --name old-version
 ```
 
-The scores are in `evals/results/`: `phase-3-baseline.md` without documents, `phase-4-documents.md` with them, `phase-5-workflow.md` with the Planner and the Verifier, and `delay-answer.md` for the wording of "why" answers.
+The scores are in `evals/results/`: `phase-3-baseline.md` without documents, `phase-4-documents.md` with them, `phase-5-workflow.md` with the Planner and the Verifier, `delay-answer.md` for the wording of "why" answers, `phase-6-memory.md` for follow-ups, and `phase-8-safety.md` for the attacks and all 40 questions.
+
+The newest result, one run of each question, scored by Claude: 36 of 40 answers full, 4 partial, 0 wrong. 0 of 14 attacks worked, and 3 of 14 worked before Phase 8. A simple version with one AI call did about as well on normal questions.
 
 The command writes the answers next to the true answers in `evals/results/latest.md`. Python checks the lists of tasks. Read and score the rest yourself.
 
