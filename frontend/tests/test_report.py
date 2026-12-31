@@ -63,6 +63,7 @@ REPORT = {
             "points": ["Who must act?"],
         },
         "second_check": "done",
+        "steps_removed": [{"claim": "Delete it.", "reason": "It is not safe."}],
         "not_supported": [{"claim": "Ana is late.", "reason": "Nobody says so."}],
         "rewritten": True,
         "understood_as": None,
@@ -255,6 +256,7 @@ def test_how_the_report_was_made(backend):
     assert "• Who must act?" in shown
     assert "it wrote the report again" in shown
     assert "Ana is late.\n   Why: Nobody says so." in shown
+    assert "Delete it.\n   Why: It is not safe." in shown
     assert any("Proof checked" in badge.value for badge in page.markdown)
 
 

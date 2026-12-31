@@ -1,10 +1,10 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.auth.dependencies import CurrentUser
 from app.config import settings
@@ -12,6 +12,7 @@ from app.db.models import Investigation, InvestigationEvidence
 from app.db.session import DbSession
 from app.investigations.evidence import Evidence
 from app.investigations.jobs import list_earlier, run_investigation
+from app.investigations.limits import check_question_limits
 from app.investigations.verify import Report
 from app.projects.access import ProjectAccess
 
@@ -96,20 +97,7 @@ def start_investigation(
     background: BackgroundTasks,
 ) -> InvestigationSummary:
     project, _ = access
-    asked_today = db.scalar(
-        select(func.count())
-        .select_from(Investigation)
-        .where(
-            Investigation.user_id == user.id,
-            Investigation.created_at > datetime.now(UTC) - timedelta(days=1),
-        )
-    )
-    if asked_today >= settings.daily_questions:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            f"You can ask {settings.daily_questions} questions in 24 hours. "
-            "Please try again later.",
-        )
+    check_question_limits(db, user)
     if new.follows_id is not None:
         followed = find_investigation(db, project.id, new.follows_id)
         if followed.report is None:

@@ -51,6 +51,7 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       EMBEDDINGS_URL: http://embeddings:8080
       DAILY_QUESTIONS: ${DAILY_QUESTIONS:-50}
+      DAILY_AI_CALLS: ${DAILY_AI_CALLS:-400}
       TIME_ZONE: ${TIME_ZONE:-Asia/Kolkata}
       # Records each AI step on the LangSmith website. Off, unless you turn it on.
       LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}

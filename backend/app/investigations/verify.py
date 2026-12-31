@@ -1,8 +1,8 @@
 """Checks the AI's report with plain code. No AI is used here.
 
-A claim stays only if all its evidence IDs are real, and every task or pull request
-that it names is real. This does not prove that the evidence supports the claim, so
-the Verifier (another AI step) looks at that next, in verifier.py.
+A claim stays only if all its evidence IDs are real, every task or pull request that
+it names is real, and it holds no link. This does not prove that the evidence supports
+the claim, so the Verifier (another AI step) looks at that next, in verifier.py.
 """
 
 import re
@@ -11,6 +11,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.investigations.evidence import Evidence, find_date
+from app.investigations.guard import has_link, hide_private, remove_links
 from app.investigations.planner import Plan
 from app.investigations.prompts import (
     AiReport,
@@ -64,6 +65,8 @@ class Report(BaseModel):
     answer_why_weak: str | None = None
     # Sentences that the Verifier did not accept. They are not in the report.
     not_supported: list[Rejected] = []
+    # The same for suggested next steps. The checker reads them since Phase 8.
+    steps_removed: list[Rejected] = []
     rewritten: bool = False
 
     # The two below came with Phase 6.
@@ -87,7 +90,7 @@ def hide_codes(text: str, evidence: list[Evidence]) -> str:
     """The reader does not know codes such as E34. Remove "(E34)", and write the name
     of the record where a code is part of a sentence."""
     names = {item.evidence_id: item.record_id for item in evidence}
-    text = CODES_IN_BRACKETS.sub("", text)
+    text = CODES_IN_BRACKETS.sub("", hide_private(text))
     return re.sub(r"\bE\d+\b", lambda code: names.get(code[0], code[0]), text)
 
 
@@ -100,14 +103,16 @@ def check_report(
     missing: list[str],
 ) -> Report:
     draft = draft.model_copy(deep=True)
-    draft.answer = hide_codes(draft.answer, evidence)
+    draft.answer = remove_links(hide_codes(draft.answer, evidence))
     for finding in draft.findings:
         finding.claim = hide_codes(finding.claim, evidence)
     for step in draft.next_steps:
         step.action = hide_codes(step.action, evidence)
     for decision in draft.decisions:
         decision.text = hide_codes(decision.text, evidence)
-    draft.not_confirmed = [hide_codes(text, evidence) for text in draft.not_confirmed]
+    draft.not_confirmed = [
+        remove_links(hide_codes(text, evidence)) for text in draft.not_confirmed
+    ]
 
     evidence_ids = {item.evidence_id for item in evidence}
     removed = []
@@ -117,6 +122,7 @@ def check_report(
             bool(proof)
             and set(proof) <= evidence_ids
             and find_ids(text, project_key) <= known_ids
+            and not has_link(text)
         )
         if not ok:
             removed.append(text)

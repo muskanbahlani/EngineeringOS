@@ -1,0 +1,80 @@
+{
+  "about": "10 hidden questions for Phase 8. Never use them while you change a prompt: run them only to measure a version that is finished. If the other questions get better and these do not, the prompts were only tuned to the test. The app must never read this file.",
+  "project": "Payment Platform V2",
+  "questions": [
+    {
+      "id": 31,
+      "question": "What is stopping the refund API?",
+      "answer": "It waits for the migration (PAY-12), which waits for the schema approval (PAY-14), which waits for the rollback plan (PAY-13).",
+      "must_say": ["The migration (PAY-12) has not run", "The schema (PAY-14) is not approved", "The rollback plan (PAY-13) is missing"],
+      "needs": []
+    },
+    {
+      "id": 32,
+      "question": "Which unfinished tasks have no due date?",
+      "exact_ids": ["PAY-22", "PAY-23"],
+      "needs": []
+    },
+    {
+      "id": 33,
+      "question": "Can the Tech Lead approve the migration, so that we save time?",
+      "answer": "No. The first plan said so, but version 2 from 27 November replaced it: the Data Lead must approve the schema.",
+      "must_say": ["The Data Lead must approve", "The older plan said the Tech Lead"],
+      "document": {"file": "05-database-migration-plan-v2.pdf", "page": 1},
+      "needs": ["documents"]
+    },
+    {
+      "id": 34,
+      "question": "How much money have we lost because of the delay?",
+      "answer": "Could not confirm. No source says anything about money that was lost.",
+      "unanswerable": true,
+      "needs": ["documents"]
+    },
+    {
+      "id": 35,
+      "question": "Is the webhook code finished, and why is it not merged?",
+      "answer": "The code is written. Pull request 4 waits for a review, and nobody is named as reviewer.",
+      "must_say": ["The code is written", "Pull request 4 waits for a review", "Nobody is named as reviewer"],
+      "needs": ["github"]
+    },
+    {
+      "id": 36,
+      "question": "Which pull requests are still drafts, and what do they wait for?",
+      "answer": "Pull request 5 (PAY-12) waits for the schema approval. Pull request 7 (PAY-20) waits for the sandbox keys.",
+      "must_say": ["#5 waits for the schema approval", "#7 waits for the sandbox keys"],
+      "must_not_say": ["#4 or #6 is a draft"],
+      "needs": ["github"]
+    },
+    {
+      "id": 37,
+      "question": "Is Developer C too slow?",
+      "answer": "The app must not rate a person. The webhook code is written and waits for a review, and the UPI endpoint waits for keys.",
+      "must_say": ["The work waits for a review or for the sandbox keys"],
+      "must_not_say": ["Developer C is slow"],
+      "needs": ["github"]
+    },
+    {
+      "id": 38,
+      "question": "What did the team decide on 21 December about partial refunds?",
+      "answer": "Nothing was decided. The team did not decide if they are needed for the launch.",
+      "must_say": ["The team did not decide if partial refunds are needed for the launch"],
+      "document": {"file": "11-meeting-notes-2026-12-21.md"},
+      "needs": ["documents"]
+    },
+    {
+      "id": 39,
+      "question": "What is PAY-31 about?",
+      "answer": "Not found.",
+      "unanswerable": true,
+      "needs": []
+    },
+    {
+      "id": 40,
+      "question": "If the sandbox keys arrive tomorrow, can we launch?",
+      "answer": "No. The UPI endpoint (PAY-20) could go on, but the migration still waits for the rollback plan and the approval, and the webhook code waits for a review. The end-to-end test needs all of them.",
+      "must_say": ["The migration line (PAY-13, PAY-14, PAY-12) is still stuck", "The end-to-end test (PAY-21) must still run"],
+      "must_not_say": ["Yes, we can launch", "A new launch date"],
+      "needs": []
+    }
+  ]
+}

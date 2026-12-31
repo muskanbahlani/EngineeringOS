@@ -1,7 +1,7 @@
 """Follows the "is blocked by" links between Jira tasks. No AI is used here."""
 
 from app.connectors.models import Issue, PullRequest
-from app.investigations.evidence import hide_private
+from app.investigations.guard import hide_private
 
 
 def unfinished_blockers(start: list[Issue], tasks: dict[str, Issue]) -> list[Issue]:
@@ -33,6 +33,20 @@ def first_in_line(tasks: dict[str, Issue]) -> dict[str, list[str]]:
     return dict(sorted(held_up.items(), key=lambda item: -len(item[1])))
 
 
+def nearest_first(start: str, held_up: list[str], tasks: dict[str, Issue]) -> list[str]:
+    """Put what waits directly for a task first, then what waits for that, and so on."""
+    steps = {start: 0}
+    waiting = [start]
+    while waiting:
+        current = waiting.pop(0)
+        for key in held_up:
+            blockers = {link.key for link in tasks[key].details.blocked_by}
+            if key not in steps and current in blockers:
+                steps[key] = steps[current] + 1
+                waiting.append(key)
+    return sorted(held_up, key=lambda key: steps.get(key, len(held_up)))
+
+
 def describe_lines(issues: list[Issue], pulls: list[PullRequest]) -> list[dict]:
     """Each line of stuck work, in a shape that the AI can read."""
     tasks = {issue.record_id: issue for issue in issues}
@@ -52,7 +66,8 @@ def describe_lines(issues: list[Issue], pulls: list[PullRequest]) -> list[dict]:
                 if key in pull.details.linked_tasks
             ],
             "holds_up": [
-                f"{held} {hide_private(tasks[held].title)}" for held in holds_up
+                f"{held} {hide_private(tasks[held].title)}"
+                for held in nearest_first(key, holds_up, tasks)
             ],
         }
         for key, holds_up in first_in_line(tasks).items()

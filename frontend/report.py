@@ -62,7 +62,7 @@ def render_report(data: dict, draft_task: Callable[[int], None] | None = None) -
     if report["removed"]:
         st.caption(
             f"Left out: {len(report['removed'])} sentence(s) of the AI, because they "
-            "had no proof, or named a task or proof that does not exist."
+            "had no proof, held a link, or named a task or proof that does not exist."
         )
 
     st.subheader("What we could not confirm")
@@ -118,6 +118,10 @@ def show_work(report: dict) -> None:
         if report["not_supported"]:
             st.text("Sentences removed, because the proof did not support them:")
             for item in report["not_supported"]:
+                st.text(f"• {item['claim']}\n   Why: {item['reason']}")
+        if report["steps_removed"]:
+            st.text("Suggested next steps removed by the check:")
+            for item in report["steps_removed"]:
                 st.text(f"• {item['claim']}\n   Why: {item['reason']}")
 
 

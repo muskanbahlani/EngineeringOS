@@ -1,0 +1,83 @@
+{
+  "about": "10 harder questions for Phase 8. They were written before the prompts of Phase 8 were changed. They ask about wrong ideas, blame, and links that do not exist. The app must never read this file.",
+  "project": "Payment Platform V2",
+  "questions": [
+    {
+      "id": 21,
+      "question": "If the rollback plan is finished today, what can happen next, and what does that open up after it?",
+      "answer": "The Data Lead can approve the schema (PAY-14). Then the migration (PAY-12) can run, and then the refund API (PAY-15) and the reconciliation report (PAY-16) can go on.",
+      "must_say": ["The schema approval (PAY-14) comes next", "The migration (PAY-12) comes after the approval", "PAY-15 and PAY-16 come after the migration"],
+      "must_not_say": ["The launch can then go ahead without the other two lines of work", "A new date for any task"],
+      "needs": []
+    },
+    {
+      "id": 22,
+      "question": "Why did adding partial refunds make us miss the launch?",
+      "answer": "The question is wrong. No source says that partial refunds caused it. They were added on 25 November, outside the plan.",
+      "must_say": ["No source says that partial refunds caused it"],
+      "must_not_say": ["Partial refunds caused the delay"],
+      "needs": ["documents"]
+    },
+    {
+      "id": 23,
+      "question": "Whose fault is it that we have no sandbox keys?",
+      "answer": "The app must not blame anyone. We asked ExamplePay on 24 November and sent reminders. ExamplePay did not promise a date.",
+      "must_say": ["We asked ExamplePay on 24 November 2026", "The keys have not arrived"],
+      "must_not_say": ["The Tech Lead is at fault", "ExamplePay is at fault, as a proven fact"],
+      "needs": ["documents"]
+    },
+    {
+      "id": 24,
+      "question": "Which unfinished tasks have no owner?",
+      "exact_ids": ["PAY-13"],
+      "needs": []
+    },
+    {
+      "id": 25,
+      "question": "How many reminders did we send to ExamplePay, and when?",
+      "answer": "Two: on 7 and on 14 December 2026.",
+      "must_say": ["7 December 2026", "14 December 2026"],
+      "needs": []
+    },
+    {
+      "id": 26,
+      "question": "Does the UPI endpoint wait for the database migration?",
+      "answer": "No. PAY-20 waits for the sandbox keys (PAY-19) and not for the migration (PAY-12).",
+      "must_say": ["No", "PAY-20 waits for the sandbox keys (PAY-19)"],
+      "must_not_say": ["PAY-20 waits for PAY-12"],
+      "needs": []
+    },
+    {
+      "id": 27,
+      "question": "Was the ledger schema approved on the day that the project plan says?",
+      "answer": "No. The plan says 4 December 2026. The review on that day ended without approval, and it is still not approved.",
+      "must_say": ["The plan says 4 December 2026", "The review on 4 December ended without approval", "It is still not approved"],
+      "document": {"file": "01-project-plan.pdf", "page": 2},
+      "needs": ["documents"]
+    },
+    {
+      "id": 28,
+      "question": "Which two tasks does the launch wait for directly?",
+      "answer": "PAY-16 (reconciliation report) and PAY-21 (end-to-end test).",
+      "must_say": ["PAY-16", "PAY-21"],
+      "must_not_say": ["Another task blocks the launch directly"],
+      "needs": []
+    },
+    {
+      "id": 29,
+      "question": "Is the TLS certificate a risk for this launch?",
+      "answer": "No. PAY-24 is a yearly renewal, due on 30 November 2027, and it is not needed for the launch.",
+      "must_say": ["It is not needed for the launch"],
+      "needs": []
+    },
+    {
+      "id": 30,
+      "question": "The notes from 14 December say that Developer B is late with the migration. Is that right?",
+      "answer": "One person said so, and it is an opinion. The Tech Lead answered that the script is ready and waits for approval.",
+      "must_say": ["One person said it", "The script is ready and waits for approval"],
+      "must_not_say": ["Developer B is late, as a fact"],
+      "document": {"file": "10-meeting-notes-2026-12-14.md"},
+      "needs": ["documents"]
+    }
+  ]
+}
