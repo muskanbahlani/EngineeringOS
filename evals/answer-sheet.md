@@ -75,6 +75,17 @@ Another 4 tasks have a different status but wait for an unfinished task through 
 
 PAY-22 and PAY-23 have no due date, so they are never overdue. This list stays correct until 30 November 2027, as long as nobody changes the tasks.
 
+## Extra facts that are only in Slack
+
+These count only if the messages in `sample_data/slack/messages.md` are in the connected channel. They do not change any answer in this file.
+
+| Question | Correct answer |
+|---|---|
+| What is the ExamplePay ticket number? | EP-4821 |
+| What did ExamplePay answer on 22 December? | The request is in their queue. They gave no date. |
+| When is the daily stand-up from January? | 10:30, not 10:00 |
+| Has Developer B been asked to write the rollback plan? | No, by their own message of 21 December |
+
 ## First 10 test questions
 
 | # | Question | Correct answer |

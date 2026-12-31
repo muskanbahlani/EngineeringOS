@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     jira_email: str = ""
     jira_api_token: SecretStr = SecretStr("")
     github_token: SecretStr = SecretStr("")
+    slack_bot_token: SecretStr = SecretStr("")  # optional
 
     # The only key that can change something: it creates a Jira task after a lead has
     # approved it. Keep it apart from the read-only Jira key.

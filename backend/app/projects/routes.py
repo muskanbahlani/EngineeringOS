@@ -15,6 +15,7 @@ class ProjectOut(BaseModel):
     name: str
     jira_project_key: str | None
     github_repo: str | None
+    slack_channel_id: str | None
     role: str
 
 
@@ -24,6 +25,7 @@ def to_output(project: Project, membership: ProjectMember) -> ProjectOut:
         name=project.name,
         jira_project_key=project.jira_project_key,
         github_repo=project.github_repo,
+        slack_channel_id=project.slack_channel_id,
         role=membership.role,
     )
 

@@ -12,6 +12,7 @@ PROJECT = {
     "name": "Payment Platform V2",
     "jira_project_key": "PAY",
     "github_repo": None,
+    "slack_channel_id": None,
     "role": "lead",
 }
 

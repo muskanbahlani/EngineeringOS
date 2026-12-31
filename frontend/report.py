@@ -15,7 +15,7 @@ CHECKS = {
     "weak": ("Weak proof", "yellow"),
     "not_checked": ("Proof not checked", "gray"),
 }
-SOURCES = {"github": "GitHub", "documents": "your documents"}
+SOURCES = {"github": "GitHub", "documents": "your documents", "slack": "Slack"}
 
 
 def render_report(data: dict, draft_task: Callable[[int], None] | None = None) -> None:
@@ -93,7 +93,7 @@ def render_report(data: dict, draft_task: Callable[[int], None] | None = None) -
 
 def planned_sources(plan: dict | None) -> str:
     # Reports from before the AI made plans always read everything.
-    names = plan["sources"] if plan else list(SOURCES)
+    names = plan["sources"] if plan else ["github", "documents"]
     return ", ".join(["Jira", *(SOURCES[name] for name in names)])
 
 
@@ -155,7 +155,7 @@ def proof_name(item: dict) -> str:
 
 def show_evidence(evidence: list[dict]) -> None:
     with st.expander(f"Everything the AI could read ({len(evidence)} records)"):
-        st.caption("Saved when you asked. Jira and GitHub may have changed since then.")
+        st.caption("Saved when you asked. The sources may have changed since then.")
         rows = [
             {
                 "Record": proof_name(item),

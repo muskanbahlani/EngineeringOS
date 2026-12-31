@@ -77,7 +77,7 @@ def test_our_code_reads_github_anyway(run, outside, why):
     assert "github" in {item.source for item in run(question).evidence}
 
 
-@pytest.mark.parametrize("reply", [BUSY, "not JSON", {"sources": ["slack"]}])
+@pytest.mark.parametrize("reply", [BUSY, "not JSON", {"sources": ["email"]}])
 def test_without_a_plan_everything_is_read(run, outside, reply):
     outside.ai_says(reply, step="planner")
 

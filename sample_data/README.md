@@ -6,6 +6,7 @@ A made-up late project that EngineeringOS will study. All people and companies a
 |---|---|
 | `jira/tasks.csv` | 25 tasks to import into Jira |
 | `documents/` | 11 short project documents. Add them with `python scripts/load_sample_documents.py`. |
+| `slack/messages.md` | 4 short conversations for a Slack channel (optional) |
 
 The true answers are in `evals/answer-sheet.md`. Never upload that file into the app.
 

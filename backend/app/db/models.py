@@ -58,6 +58,8 @@ class Project(Base):
     jira_project_key: Mapped[str | None] = mapped_column(String(50))
     # Written as "owner/name", for example "muskanbahlani/payment-platform-v2".
     github_repo: Mapped[str | None] = mapped_column(String(200))
+    # The ID of one Slack channel, such as C0123456789. Its name can change.
+    slack_channel_id: Mapped[str | None] = mapped_column(String(30))
     # How this team marks a blocked task. "status" means a Jira status named Blocked.
     blocked_rule: Mapped[str] = mapped_column(String(50), server_default="status")
 

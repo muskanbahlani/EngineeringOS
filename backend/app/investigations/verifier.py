@@ -53,6 +53,12 @@ everything that changed since an earlier date. If it does not list a change for
 something, the claim that this did not change is supported, unless the comparison says
 "Could not compare" for that kind of record."""
 
+SLACK_RULE = """
+
+Evidence of the type "slack thread" is what people wrote on that date. The claim that
+someone wrote it is supported. The claim that it is true today is weak, unless another
+source says the same."""
+
 
 class Check(BaseModel):
     claim_number: int

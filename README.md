@@ -1,8 +1,8 @@
 # EngineeringOS
 
-A web app that answers "Why is my engineering project delayed?", with links to proof. It reads Jira, GitHub and your project documents.
+A web app that answers "Why is my engineering project delayed?", with links to proof. It reads Jira, GitHub, your project documents and, if you want, one Slack channel.
 
-**Where it is now:** Phase 7. You can log in, see a live dashboard, add documents, and ask the AI a question about your project. The AI plans first, writes, and then checks its own proof. You can ask follow-up questions, and save decisions for later answers. The AI can draft a Jira task, and the app creates it after a lead approves it.
+**Where it is now:** Phase 7, and two extras from Phase 10: Slack and an MCP server. You can log in, see a live dashboard, add documents, and ask the AI a question about your project. The AI plans first, writes, and then checks its own proof. You can ask follow-up questions, and save decisions for later answers. The AI can draft a Jira task, and the app creates it after a lead approves it.
 
 ## The parts
 
@@ -98,20 +98,20 @@ Planner --> Collect --> Analyst --> Check IDs --> Verifier --> Report
 | Step | AI? | What it does |
 |---|---|---|
 | Planner | Yes | Reads your question. Chooses if GitHub and the documents are needed, writes up to 3 search phrases, and lists what a full answer must cover. |
-| Collect | No | Reads Jira, GitHub and the documents, and counts the facts. Every record becomes a piece of **evidence** with an ID, such as E1. |
+| Collect | No | Reads Jira, GitHub, the documents and Slack, and counts the facts. Every record becomes a piece of **evidence** with an ID, such as E1. |
 | Analyst | Yes | Writes the report from the facts and the evidence. |
 | Check IDs | No | Removes every finding and next step that has no proof, that uses an evidence ID which does not exist, or that names a task or pull request which does not exist. |
 | Verifier | Yes | Reads the short answer and every finding again, next to its own proof. It says: supported, weak or not supported. |
 
 If the Verifier does not accept a sentence, the Analyst writes the report one more time and the Verifier checks it again. Sentences that still fail are removed. "Weak" ones stay, with a label. Open **How the AI made this report** under a report to see the plan and what was removed.
 
-- **The AI has no tools.** It can only write text. It cannot create a Jira task either (see below). Jira is always read, whatever the Planner says.
+- **The AI has no tools.** It can only write text. It cannot create a Jira task either (see below). Jira is always read, and Slack too if it is connected, whatever the Planner says.
 - **Limits:** at most 6 AI calls and about 4 minutes for one question.
 - **If something is off:** without the Planner, the app reads everything. Without the Verifier, you still get the report, and it says that the proof was not checked. If Jira, GitHub or the document search is off, the report says what is missing.
 
 **What the check cannot do:** the Verifier is an AI too, so it can miss a mistake or reject a right sentence. It does not check the suggested next steps, and it does not look for facts that the report forgot. So open the proof before you trust a report.
 
-**The AI model.** The default is `gemini-3.5-flash-lite`, which has a free tier. Google may use what you send to its free service, and people may read it. **Use a free key only with made-up data.** To use another Gemini model, change `GEMINI_MODEL` in `.env`. The app sends task names, descriptions and owners, pull request titles, commit titles, and the parts of your documents that match. It hides email addresses and the common kinds of secret keys, and it never sends your own keys.
+**The AI model.** The default is `gemini-3.5-flash-lite`, which has a free tier. Google may use what you send to its free service, and people may read it. **Use a free key only with made-up data.** To use another Gemini model, change `GEMINI_MODEL` in `.env`. The app sends task names, descriptions and owners, pull request titles, commit titles, the parts of your documents that match, and the Slack messages it read. It hides email addresses and the common kinds of secret keys, and it never sends your own keys.
 
 One user can ask 50 questions in 24 hours. `DAILY_QUESTIONS` in `.env` changes this.
 
@@ -131,7 +131,61 @@ One user can ask 50 questions in 24 hours. `DAILY_QUESTIONS` in `.env` changes t
 - A decision says what was agreed, not what is true today. For the status, Jira and GitHub win.
 - A project can have 30 saved decisions, because the AI reads all of them with every question.
 
-**What the comparison cannot see:** changes in documents, and what changed and then changed back. A task description counts only as "changed".
+**What the comparison cannot see:** changes in documents or Slack, and what changed and then changed back. A task description counts only as "changed".
+
+## How Slack is read
+
+This is optional. The AI can read **one Slack channel** for each project.
+
+1. The app reads Slack for every question, like Jira.
+2. It reads the newest 100 messages of the last 90 days, and the replies of the 20 newest threads, live. It cannot write anything in Slack.
+3. Each conversation becomes one piece of evidence, with a link that opens it in Slack. A report keeps a copy of the messages it could use, like it does for Jira tasks.
+
+- **Names are hidden.** The app never reads the names of people. The AI gets "Person 1" and "Person 2". A name that someone types inside a message stays.
+- **A message is not a fact.** The AI is told to treat it as what someone wrote on that date. So an answer that only a message proves often gets the label "Weak proof", also when it is right. For the status today, Jira wins. A saved decision still needs a document as proof.
+- **Everyone in the project can see the messages in reports**, also people who are not in that channel. So connect only a channel that the whole project may read.
+
+**To connect a channel:**
+
+1. Open https://api.slack.com/apps, click **Create New App**, choose **Pick features** (older pages say **From scratch**), then a name and your workspace. Click **Continue** until you can click **Create**.
+2. Open **OAuth & Permissions**. Under **Bot Token Scopes** add only `channels:history`. For a private channel, add `groups:history` instead.
+3. Click **Install to Workspace** and allow it. Copy the token under **OAuth Tokens** on the same page, which starts with `xoxb-`, into `.env` as `SLACK_BOT_TOKEN`. Never put it in a chat.
+4. In Slack, open the channel and type `/invite @` and the name of your app.
+5. Start the app again with `docker compose up --detach --wait`.
+6. Right-click the channel in Slack, choose **Copy link**, and run:
+   ```
+   docker compose exec backend python -m app.manage connect-slack "Payment Platform V2" THE_LINK
+   ```
+
+To disconnect it, write `none` instead of the link. `sample_data/slack/messages.md` has made-up messages to try it with.
+
+Slack's free plan is enough. Slack lets a private app of your own ask 50 or more times per minute. An app that you give to other companies has much stricter limits, so this is not ready for that.
+
+## Use it from another AI app (MCP)
+
+**MCP** (Model Context Protocol) is a standard plug between AI apps and tools. EngineeringOS has a small MCP server with one tool, `get_project_report`. For example, you can ask Claude Desktop "What is blocked in Payment Platform V2?", and it asks EngineeringOS.
+
+The tool gives the live numbers from Jira and GitHub, the tasks that hold up others, and the newest AI answer that is saved in the app. **It only reads.** It does not start our own AI, so it uses none of your free Gemini questions.
+
+To connect Claude Desktop, start EngineeringOS first. Then open **Settings > Developer > Edit Config** in Claude Desktop, add this, and restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "engineeringos": {
+      "command": "docker",
+      "args": [
+        "exec", "-i", "engineeringos-backend-1",
+        "python", "-m", "app.mcp_server", "--user", "lead@example.com"
+      ]
+    }
+  }
+}
+```
+
+- `--user` decides whose projects it may show. It uses the same rule as the web pages.
+- There is no password and no open port. The server runs inside the backend container, and only someone who can use Docker on this computer can start it.
+- The other AI app gets your project data and may send it to its own company. Use made-up data.
 
 ## How a Jira task is created
 
@@ -201,6 +255,12 @@ To test saved decisions, in a temporary project that is deleted at the end:
 python evals/check_saved_decisions.py
 ```
 
+To test 5 questions with made-up Slack messages, without a Slack workspace:
+
+```
+python evals/check_slack.py
+```
+
 To test the Verifier alone, with sentences that are false on purpose:
 
 ```
@@ -239,8 +299,8 @@ They use a separate database, so your own data is safe. GitHub also runs them on
 
 ## Known limits
 
-- Everyone in a project sees what the shared Jira and GitHub keys can see, even if their own account could not.
+- Everyone in a project sees what the shared Jira, GitHub and Slack keys can see, even if their own account could not.
 - Login attempts are not limited yet, so do not put the app on the internet. The ports only open on your own computer.
 - If the backend stops while a report is being made, that report fails. Click **Try again**.
 - Pictures and scanned pages in documents are not read. A Word file has no page numbers, so the report names only the file.
-- There is no screen for adding projects or members yet.
+- There is no screen for adding projects or members, or for connecting Slack, yet.

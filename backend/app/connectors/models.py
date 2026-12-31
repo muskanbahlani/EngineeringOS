@@ -1,4 +1,4 @@
-"""The common format. Jira and GitHub data is turned into these shapes.
+"""The common format. Jira, GitHub and Slack data is turned into these shapes.
 
 Every record has the same main fields. What differs goes into "details".
 """
@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 
 class Record(BaseModel):
-    source: Literal["jira", "github"]
+    source: Literal["jira", "github", "slack"]
     record_type: str
     record_id: str
     title: str
@@ -69,3 +69,22 @@ class Commit(Record):
     record_type: Literal["commit"] = "commit"
     status: Literal["merged"] = "merged"
     details: CommitDetails
+
+
+class SlackMessage(BaseModel):
+    author: str  # "Person 1", never a real name
+    sent_at: datetime
+    text: str
+
+
+class SlackThreadDetails(BaseModel):
+    messages: list[SlackMessage]  # oldest first
+
+
+class SlackThread(Record):
+    """One message in a channel, with its replies."""
+
+    source: Literal["slack"] = "slack"
+    record_type: Literal["thread"] = "thread"
+    status: Literal["sent"] = "sent"
+    details: SlackThreadDetails

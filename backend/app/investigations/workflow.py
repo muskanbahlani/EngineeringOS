@@ -19,7 +19,14 @@ from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
 from app.connectors.http import SourceError
-from app.dashboard.service import Dashboard, Section, build_dashboard
+from app.connectors.models import SlackThread
+from app.connectors.slack import fetch_threads
+from app.dashboard.service import (
+    Dashboard,
+    Section,
+    build_dashboard,
+    read_section,
+)
 from app.db.models import Project
 from app.db.session import SessionLocal
 from app.investigations import planner, prompts, verifier
@@ -29,6 +36,7 @@ from app.investigations.evidence import (
     Evidence,
     collect_evidence,
     decisions_as_evidence,
+    threads_as_evidence,
 )
 from app.investigations.followup import MAX_EARLIER, Turn, compare, describe_turns
 from app.investigations.planner import READ_ALL, FollowUpPlan, Plan
@@ -206,8 +214,27 @@ def collect(state: State, runtime: Runtime[Job]) -> State:
         found = Found()
         skipped.append("Documents were not read, because the plan did not ask for it.")
 
+    # Slack is always read if there is a channel, like Jira. When the Planner could
+    # choose, it left Slack out for a question that only Slack could answer.
+    slack: Section[SlackThread] = Section(state="not_connected")
+    sources = [name for name in plan.sources if name != "slack"]
+    if job.project.slack_channel_id:
+        sources.append("slack")
+        slack, slack_note = read_slack(job.project.slack_channel_id, job.settings)
+    else:
+        # The AI may still have to answer a question about Slack.
+        skipped.append("Slack is not connected to this project.")
+    plan = plan.model_copy(update={"sources": sources})
+
     evidence, notes = collect_evidence(dashboard, found.passages)
+    evidence += threads_as_evidence(
+        slack.records, len(evidence) + 1, dashboard.fetched_at.tzinfo
+    )
     missing = find_missing_data(dashboard) + notes
+    if slack.state == "failed":
+        missing.append(f"Slack messages are missing. {slack.message}")
+    elif slack.state == "ok" and slack_note:
+        missing.append(slack_note)
     if found.note:
         missing.append(found.note)
     if not evidence:
@@ -236,8 +263,9 @@ def collect(state: State, runtime: Runtime[Job]) -> State:
         known_ids |= find_ids(f"{item.title}\n{item.content}", key)
 
     job.result.evidence = evidence
-    sections = (dashboard.tasks, dashboard.pull_requests, dashboard.commits)
+    sections = (dashboard.tasks, dashboard.pull_requests, dashboard.commits, slack)
     return {
+        "plan": plan,
         "evidence": evidence,
         "facts": build_facts(dashboard),
         "missing": missing,
@@ -245,6 +273,17 @@ def collect(state: State, runtime: Runtime[Job]) -> State:
         "known_ids": known_ids,
         "is_partial": found.failed or any(s.state == "failed" for s in sections),
     }
+
+
+def read_slack(channel_id: str, settings: Settings) -> tuple[Section[SlackThread], str]:
+    note = ""
+
+    def fetch() -> list[SlackThread]:
+        nonlocal note
+        threads, note = fetch_threads(channel_id, settings)
+        return threads
+
+    return read_section("Slack", True, fetch), note
 
 
 def needs_github(
@@ -298,6 +337,8 @@ def write_report(state: State, runtime: Runtime[Job]) -> State:
     }
     if any(item.source == "memory" for item in state["evidence"]):
         instructions += prompts.MEMORY_RULE
+    if any(item.source == "slack" for item in state["evidence"]):
+        instructions += prompts.SLACK_RULE
     if job.earlier:
         instructions += prompts.FOLLOW_UP_RULE
         parts["earlier_questions"] = describe_turns(job.earlier)
@@ -347,6 +388,8 @@ def check_claims(state: State, runtime: Runtime[Job]) -> State:
     instructions = verifier.INSTRUCTIONS
     if job.earlier:
         instructions += verifier.COMPARISON_RULE
+    if any(item.source == "slack" for item in state["evidence"]):
+        instructions += verifier.SLACK_RULE
     try:
         checks = job.ask(
             verifier.Checks,

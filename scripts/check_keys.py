@@ -94,6 +94,14 @@ def check_gemini(env: dict[str, str]) -> list[str]:
     return [f"The key can see {len(models['models'])} AI models"]
 
 
+def check_slack(env: dict[str, str]) -> list[str]:
+    headers = {"Authorization": f"Bearer {need(env, 'SLACK_BOT_TOKEN')}"}
+    answer = get_json("https://slack.com/api/auth.test", headers)
+    if not answer["ok"]:  # Slack sends errors with the code 200
+        raise CheckFailed(f"Slack refused the key: {answer.get('error')}")
+    return [f"The key belongs to the workspace {answer['team']}"]
+
+
 CHECKS = [("Jira", check_jira), ("GitHub", check_github), ("Gemini", check_gemini)]
 
 
@@ -122,8 +130,11 @@ def main() -> int:
         return 1
     env = read_env(ENV_FILE)
 
+    checks = list(CHECKS)
+    if env.get("SLACK_BOT_TOKEN"):  # Slack is optional
+        checks.append(("Slack", check_slack))
     failed = 0
-    for name, check in CHECKS:
+    for name, check in checks:
         try:
             lines = check(env)
         except (CheckFailed, OSError, KeyError, ValueError) as error:
@@ -134,7 +145,7 @@ def main() -> int:
             for line in lines:
                 # Windows terminals may not know every character.
                 print("  " + line.encode("ascii", "replace").decode())
-    print(f"\n{len(CHECKS) - failed} of {len(CHECKS)} keys work.")
+    print(f"\n{len(checks) - failed} of {len(checks)} keys work.")
     return 1 if failed else 0
 
 
