@@ -26,6 +26,7 @@ os.environ["SECRET_KEY"] = "a-key-used-only-by-the-automatic-tests"
 os.environ["JIRA_SITE"] = "https://example.atlassian.net/"
 os.environ["JIRA_EMAIL"] = "me@example.com"
 os.environ["JIRA_API_TOKEN"] = "secret-jira"
+os.environ["JIRA_WRITE_TOKEN"] = "secret-writer"
 os.environ["GITHUB_TOKEN"] = "secret-github"
 os.environ["GEMINI_API_KEY"] = "secret-gemini"
 os.environ["GEMINI_MODEL"] = "test-model"
@@ -36,6 +37,7 @@ from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.actions import writer  # noqa: E402
 from app.auth.security import hash_password  # noqa: E402
 from app.config import settings as app_settings  # noqa: E402
 from app.connectors import http  # noqa: E402
@@ -69,6 +71,8 @@ def db():
     with SessionLocal() as session:
         yield session
         session.rollback()
+        # The database refuses to delete single rows of the audit log.
+        session.execute(text("TRUNCATE audit_logs"))
         for table in reversed(Base.metadata.sorted_tables):
             session.execute(table.delete())
         session.commit()
@@ -136,6 +140,8 @@ def ai_step(body: dict) -> str:
     instructions = body["systemInstruction"]["parts"][0]["text"]
     if instructions.startswith(planner.INSTRUCTIONS):
         return "planner"
+    if instructions == writer.INSTRUCTIONS:
+        return "writer"
     return "verifier" if instructions.startswith(verifier.INSTRUCTIONS) else "analyst"
 
 

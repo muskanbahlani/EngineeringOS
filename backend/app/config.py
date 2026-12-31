@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     jira_api_token: SecretStr = SecretStr("")
     github_token: SecretStr = SecretStr("")
 
+    # The only key that can change something: it creates a Jira task after a lead has
+    # approved it. Keep it apart from the read-only Jira key.
+    jira_write_token: SecretStr = SecretStr("")
+
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = "gemini-3.5-flash-lite"
     # The most questions one user can ask in 24 hours. It stops surprise costs.

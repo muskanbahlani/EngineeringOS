@@ -17,6 +17,10 @@ class SourceError(Exception):
     so it must be simple and must never contain a key."""
 
 
+class UnclearError(SourceError):
+    """No good answer came back, but the other service may have done the work."""
+
+
 class ApiClient:
     request_seconds = REQUEST_SECONDS
     total_seconds = TOTAL_SECONDS
@@ -51,7 +55,7 @@ class ApiClient:
             seconds_left = self._deadline - time.monotonic()
             if seconds_left <= 0:
                 raise SourceError(f"{self.name} is too slow. Try again later.")
-            response = None
+            response, kind = None, SourceError
             try:
                 response = self._client.request(
                     method,
@@ -60,10 +64,16 @@ class ApiClient:
                     **options,
                 )
                 error = self._explain(response)
-            except httpx.TimeoutException:
+                if not 400 <= response.status_code < 500 or response.status_code == 408:
+                    kind = UnclearError
+            except httpx.TimeoutException as problem:
                 error = f"{self.name} did not answer in time. Try again later."
-            except httpx.HTTPError:
+                if not isinstance(problem, httpx.ConnectTimeout):
+                    kind = UnclearError
+            except httpx.HTTPError as problem:
                 error = f"Could not connect to {self.name}. Try again later."
+                if not isinstance(problem, httpx.ConnectError):
+                    kind = UnclearError
 
             if error is None:
                 return response
@@ -71,12 +81,12 @@ class ApiClient:
                 response is not None
                 and response.status_code not in self.temporary_errors
             ):
-                raise SourceError(error)
+                raise kind(error)
 
             wait = self._seconds_to_wait(response, attempt)
             time_is_up = time.monotonic() + wait >= self._deadline
             if attempt == self.max_tries or time_is_up:
-                raise SourceError(error)
+                raise kind(error)
             time.sleep(wait)
         raise AssertionError("not reachable")
 
@@ -87,7 +97,7 @@ class ApiClient:
         try:
             return response.json()
         except ValueError as error:
-            raise SourceError(
+            raise UnclearError(
                 f"{self.name} sent an answer that is not JSON. Check its address."
             ) from error
 

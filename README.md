@@ -2,7 +2,7 @@
 
 A web app that answers "Why is my engineering project delayed?", with links to proof. It reads Jira, GitHub and your project documents.
 
-**Where it is now:** Phase 6. You can log in, see a live dashboard, add documents, and ask the AI a question about your project. The AI plans first, writes, and then checks its own proof. You can ask follow-up questions, and save decisions for later answers.
+**Where it is now:** Phase 7. You can log in, see a live dashboard, add documents, and ask the AI a question about your project. The AI plans first, writes, and then checks its own proof. You can ask follow-up questions, and save decisions for later answers. The AI can draft a Jira task, and the app creates it after a lead approves it.
 
 ## The parts
 
@@ -34,7 +34,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), and 
    ```
    python scripts/load_sample_documents.py
    ```
-5. Open http://localhost:8501 and log in as `lead@example.com`. You see Payment Platform V2. Click **Open dashboard**, **Ask the AI**, **Documents** or **Saved decisions**.
+5. Open http://localhost:8501 and log in as `lead@example.com`. You see Payment Platform V2. Click **Open dashboard**, **Ask the AI**, **Documents**, **Saved decisions** or **Jira drafts**.
 6. Log out, then log in as `other@example.com`. You see a different project. Neither user can open the other one's project.
 
 To stop: `docker compose down`. Your data stays saved.
@@ -62,7 +62,7 @@ Python counts everything. No AI is involved, so the same data always gives the s
 
 The owner is the person in Jira's Assignee field. If it is empty, the app uses a label such as `owner-developer-b`.
 
-The app reads Jira and GitHub each time you open a dashboard or click **Refresh**. It only reads, and it saves nothing. If one of them does not answer, the page says so, shows a dash instead of a number, and still shows the other one.
+The app reads Jira and GitHub each time you open a dashboard or click **Refresh**. The dashboard only reads, and it saves nothing. If one of them does not answer, the page says so, shows a dash instead of a number, and still shows the other one.
 
 ## How the document search works
 
@@ -105,7 +105,7 @@ Planner --> Collect --> Analyst --> Check IDs --> Verifier --> Report
 
 If the Verifier does not accept a sentence, the Analyst writes the report one more time and the Verifier checks it again. Sentences that still fail are removed. "Weak" ones stay, with a label. Open **How the AI made this report** under a report to see the plan and what was removed.
 
-- **The AI has no tools.** It can only write text. Jira is always read, whatever the Planner says.
+- **The AI has no tools.** It can only write text. It cannot create a Jira task either (see below). Jira is always read, whatever the Planner says.
 - **Limits:** at most 6 AI calls and about 4 minutes for one question.
 - **If something is off:** without the Planner, the app reads everything. Without the Verifier, you still get the report, and it says that the proof was not checked. If Jira, GitHub or the document search is off, the report says what is missing.
 
@@ -132,6 +132,38 @@ One user can ask 50 questions in 24 hours. `DAILY_QUESTIONS` in `.env` changes t
 - A project can have 30 saved decisions, because the AI reads all of them with every question.
 
 **What the comparison cannot see:** changes in documents, and what changed and then changed back. A task description counts only as "changed".
+
+## How a Jira task is created
+
+This is the only thing the app changes outside itself.
+
+1. Under a report, click **Draft a Jira task** at a suggested next step. The AI writes a title and a description. They are saved in the app, not in Jira.
+2. The page **Jira drafts** shows the full text. A member or a lead can edit it.
+3. A lead clicks **Approve and create in Jira**. Python checks the role again, and creates the task with exactly the text on the screen. If someone changed the draft in the meantime, nothing happens and the page says so.
+
+| Role | Read drafts | Draft, edit, cancel | Approve |
+|---|---|---|---|
+| Viewer | Yes | No | No |
+| Member | Yes | Yes | No |
+| Lead | Yes | Yes | Yes |
+
+**The second Jira key.** To create tasks, the app needs its own key:
+
+1. Open https://id.atlassian.com/manage-profile/security/api-tokens and choose to create an API token **with scopes**.
+2. Choose the app Jira, and only the scope `write:jira-work`.
+3. Put the key in `.env` as `JIRA_WRITE_TOKEN`, and start the app again.
+
+Reading still uses the read-only key. Without the second key, drafts work but approving says that the key is missing. In Jira, the new task is made by the account that owns the key.
+
+**Why there is never a second task.** Jira does not notice if it gets the same request twice, so the app takes care of it:
+
+- Every draft has a status in the database. Approving moves it from "pending" to "running" in one step, and only one click can do that.
+- Every draft has its own label, such as `eos-7efcb554f83e49f6`, which also goes on the Jira task. If the answer of Jira is lost, the app searches Jira for the label. A new task can take a moment to appear there, so the app looks 3 times.
+- If it still does not know, it stops and asks a lead to look. It never sends the request again by itself, and before a second try it searches for the label once more.
+
+**The audit log** keeps who did what and when, with the text at that moment. Open **History** under a draft to see it. The database refuses to change or delete a row.
+
+A new task also counts on the dashboard. So delete test tasks in Jira before you compare with the true answers below.
 
 ## Compare with the true answers
 

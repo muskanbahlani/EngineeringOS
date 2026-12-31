@@ -9,7 +9,7 @@ import pytest
 from conftest import checks, read_part
 from sqlalchemy import select
 
-from app.db.models import Decision, InvestigationEvidence, ProjectMember
+from app.db.models import Decision, Investigation, InvestigationEvidence, ProjectMember
 from app.investigations.evidence import Evidence
 from app.investigations.followup import Turn, compare
 from app.memory.service import MAX_DECISIONS
@@ -114,6 +114,20 @@ def test_has_that_blocker_changed(ask, outside):
     assert read_part(writing, "earlier_questions")[0]["answer"] == REPLY["answer"]
     assert '"type": "comparison"' in str(writing).replace("\\", "")
     assert [item["id"] for item in second["earlier"]] == [first["id"]]
+
+
+def test_the_ai_gets_the_date_of_the_user(ask, outside, db):
+    first = ask()
+    # Already 31 December in India, but still 30 December in UTC.
+    row = db.get_one(Investigation, first["id"])
+    row.created_at = datetime(2026, 12, 30, 19, 2, tzinfo=UTC)
+    db.commit()
+
+    ask("Has it changed?", first["id"])
+
+    [planning] = outside.ai_requests("planner")[1:]
+    [earlier] = read_part(planning, "earlier_questions")
+    assert earlier["asked_on"] == "31 December 2026"
 
 
 def test_nothing_changed(ask):
