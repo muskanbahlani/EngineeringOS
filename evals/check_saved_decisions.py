@@ -19,10 +19,40 @@ PROJECT = "Payment Platform V2"
 
 
 def build_program(steps: list[dict]) -> str:
-    code = (FOLDER / "saved_decisions_in_app.py").read_text("utf-8")
+    return join_program(
+        "saved_decisions_in_app.py", {"project": PROJECT, "steps": steps}
+    )
+
+
+def join_program(name: str, data: dict) -> str:
+    """Put the test data and the temporary project in front of a test program."""
+    files = ("temporary_project_in_app.py", name)
+    code = "\n\n".join((FOLDER / file).read_text("utf-8") for file in files)
     # Written as JSON inside a string, so no word in the data can become code.
-    data = json.dumps({"project": PROJECT, "steps": steps})
-    return f"import json\n\nDATA = json.loads({data!r})\n\n{code}"
+    return f"import json\n\nDATA = json.loads({json.dumps(data)!r})\n\n{code}"
+
+
+def run_in_app(program: str) -> dict:
+    """Run it in the backend container. Its last line is the result."""
+    command = ["docker", "compose", "exec", "-T", "backend", "python", "-"]
+    result = None
+    with subprocess.Popen(
+        command,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+    ) as process:
+        process.stdin.write(program)
+        process.stdin.close()
+        for line in process.stdout:
+            if line.startswith("RESULT "):
+                result = json.loads(line.removeprefix("RESULT "))
+            else:
+                print(line, end="", flush=True)
+    if result is None:
+        sys.exit("The test did not finish.")
+    return result
 
 
 def to_text(step: dict, results: list[dict]) -> str:
@@ -56,25 +86,7 @@ def to_text(step: dict, results: list[dict]) -> str:
 
 def main() -> int:
     data = json.loads((FOLDER / "saved_decisions.json").read_text("utf-8"))
-    command = ["docker", "compose", "exec", "-T", "backend", "python", "-"]
-    program = build_program(data["steps"])
-    answers = None
-    with subprocess.Popen(
-        command,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-    ) as process:
-        process.stdin.write(program)
-        process.stdin.close()
-        for line in process.stdout:
-            if line.startswith("RESULT "):
-                answers = json.loads(line.removeprefix("RESULT "))
-            else:
-                print(line, end="", flush=True)
-    if answers is None:
-        sys.exit("The test did not finish.")
+    answers = run_in_app(build_program(data["steps"]))
     texts = map(to_text, data["steps"], answers["answers"])
     path = FOLDER / "results" / "latest-saved-decisions.md"
     path.write_text("# Answers to score\n\n" + "\n".join(texts), encoding="utf-8")

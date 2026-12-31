@@ -1,6 +1,6 @@
 import logging
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
@@ -26,6 +26,7 @@ from app.db.models import (
 )
 from app.db.session import DbSession
 from app.investigations.evidence import Evidence
+from app.investigations.limits import check_app_limit, since_yesterday
 from app.investigations.verify import Report
 from app.projects.access import ProjectAccess
 
@@ -234,8 +235,7 @@ def check_daily_limit(db: DbSession, user: User) -> None:
     """Each draft costs one AI call, so it has the same limit as questions."""
     today = db.scalar(
         select(func.count()).where(
-            ActionRequest.requested_by == user.id,
-            ActionRequest.created_at > datetime.now(UTC) - timedelta(days=1),
+            ActionRequest.requested_by == user.id, since_yesterday(ActionRequest)
         )
     )
     if today >= settings.daily_questions:
@@ -244,6 +244,7 @@ def check_daily_limit(db: DbSession, user: User) -> None:
             f"You can make {settings.daily_questions} drafts in 24 hours. "
             "Please try again later.",
         )
+    check_app_limit(db)
 
 
 @router.put("/{action_id}")

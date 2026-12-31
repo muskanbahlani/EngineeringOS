@@ -88,7 +88,7 @@ def test_document_check():
 def test_a_version_can_be_chosen(monkeypatch, tmp_path):
     asked = []
 
-    def ask(project, question, options):
+    def ask(project, question, options, data=""):
         asked.append((question, options))
         return answer("Could not confirm.")
 
@@ -108,3 +108,17 @@ def test_a_version_can_be_chosen(monkeypatch, tmp_path):
         "What has to happen before the database migration can run?",
         ["--without=planner", "--model=other"],
     )
+
+
+def test_a_busy_ai_is_asked_again(monkeypatch):
+    failed = {**answer(""), "report": None, "error": "The AI limit is used up."}
+    unchecked = answer("It waits.")
+    unchecked["report"]["second_check"] = "failed"
+    replies = [failed, unchecked, answer("It waits."), answer("Not asked.")]
+    monkeypatch.setattr(run_questions, "ask", lambda *_: replies.pop(0))
+    monkeypatch.setattr(run_questions.time, "sleep", lambda _: None)
+
+    result = run_questions.ask_again_if_busy("P", "Why?", [])
+
+    assert result["report"]["answer"] == "It waits."
+    assert len(replies) == 1

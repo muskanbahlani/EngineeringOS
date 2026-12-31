@@ -51,6 +51,7 @@ def backend(monkeypatch):
                     "name": "Payments",
                     "jira_project_key": "PAY",
                     "github_repo": None,
+                    "slack_channel_id": None,
                     "role": self.role,
                 }
                 answer = httpx.Response(200, json=[project])

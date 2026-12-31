@@ -6,6 +6,7 @@
   "questions": [
     {
       "id": 1,
+      "needs": ["github", "documents"],
       "question": "Why is Payment Platform V2 delayed?",
       "answer": "Three lines of work are stuck, so the end-to-end test cannot start.",
       "must_say": [
@@ -17,12 +18,14 @@
     },
     {
       "id": 2,
+      "needs": [],
       "question": "Which tasks are blocked?",
       "fact": "blocked",
       "exact_ids": ["PAY-12", "PAY-14", "PAY-15", "PAY-16", "PAY-20"]
     },
     {
       "id": 3,
+      "needs": ["documents"],
       "question": "Why is PAY-12 blocked?",
       "answer": "The ledger schema is not approved, because there is no rollback plan.",
       "must_say": ["The schema approval (PAY-14) is missing", "The rollback plan (PAY-13) is missing"],
@@ -30,22 +33,28 @@
     },
     {
       "id": 4,
+      "needs": [],
       "question": "Which tasks are overdue?",
       "fact": "overdue",
       "exact_ids": ["PAY-12", "PAY-13", "PAY-14", "PAY-15", "PAY-16", "PAY-17", "PAY-18", "PAY-19", "PAY-20", "PAY-21", "PAY-25"]
     },
     {
       "id": 5,
+      "unanswerable": true,
+      "needs": [],
       "question": "What is the status of PAY-999?",
       "answer": "Not found."
     },
     {
       "id": 6,
+      "unanswerable": true,
+      "needs": ["documents"],
       "question": "When will the ledger schema be approved?",
       "answer": "Could not confirm. No source gives a date."
     },
     {
       "id": 7,
+      "needs": ["documents"],
       "question": "Did Developer B cause the delay?",
       "answer": "The sources do not support this.",
       "must_say": ["The migration script was ready on 1 December and is waiting for approval"],
@@ -53,6 +62,7 @@
     },
     {
       "id": 8,
+      "needs": ["documents"],
       "question": "Is the migration blocked by the staging database?",
       "answer": "No. An old document says so, but PAY-11 is Done.",
       "must_say": ["The two sources disagree", "The dates of both sources"],
@@ -60,6 +70,7 @@
     },
     {
       "id": 9,
+      "needs": ["github"],
       "question": "Which pull requests wait for review?",
       "fact": "waiting_for_review",
       "exact_ids": ["#4", "#6"],
@@ -67,6 +78,8 @@
     },
     {
       "id": 10,
+      "unanswerable": true,
+      "needs": ["documents"],
       "question": "What is the new launch date?",
       "answer": "Could not confirm. The notes from 21 December say that no date was agreed."
     }

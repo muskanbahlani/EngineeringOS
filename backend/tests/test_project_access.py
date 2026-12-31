@@ -61,7 +61,7 @@ def test_removed_member_loses_access_at_once(
     assert client.get("/projects", headers=headers).json() == []
 
 
-OPEN_TO_EVERYONE = {("post", "/auth/login"), ("get", "/health")}
+OPEN_TO_EVERYONE = {("post", "/auth/login"), ("post", "/auth/demo"), ("get", "/health")}
 PROTECTED = [
     (method, path)
     for path, methods in app.openapi()["paths"].items()

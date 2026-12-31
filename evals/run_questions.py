@@ -20,8 +20,14 @@ from pathlib import Path
 
 FOLDER = Path(__file__).parent
 QUESTIONS = FOLDER / "questions.json"
+# 40 questions together. Use the hidden ones only to measure a finished version.
+FILES = ("questions", "new_questions", "hard_questions", "hidden_questions")
 # The free AI allows about 15 requests per minute.
 SECONDS_FOR_EACH_AI_CALL = 5
+# If the limit of one minute is used up, for example by another test, wait and ask once
+# more. An answer without the second check would not show what the app can do.
+MAX_TRIES = 3
+SECONDS_AFTER_A_LIMIT = 65
 
 
 def ask(project: str, question: str, options: list[str], data: str = "") -> dict:
@@ -34,6 +40,23 @@ def ask(project: str, question: str, options: list[str], data: str = "") -> dict
     if result.returncode != 0:
         sys.exit(f"Could not ask. Is the app running?\n{result.stderr}")
     return json.loads(result.stdout)
+
+
+def ask_again_if_busy(
+    project: str, question: str, options: list[str], data: str = ""
+) -> dict:
+    for attempt in range(1, MAX_TRIES + 1):
+        result = ask(project, question, options, data)
+        if not was_busy(result) or attempt == MAX_TRIES:
+            break
+        print("The AI was too busy. Trying again in a minute.", flush=True)
+        time.sleep(SECONDS_AFTER_A_LIMIT)
+    return result
+
+
+def was_busy(result: dict) -> bool:
+    report = result["report"]
+    return report is None or report.get("second_check") == "failed"
 
 
 def check_ids(question: dict, result: dict) -> str:
@@ -110,9 +133,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--times", type=int, default=3, help="runs of each question")
     parser.add_argument("--name", default="latest", help="name of the result files")
-    parser.add_argument(
-        "--questions", default="questions", choices=["questions", "new_questions"]
-    )
+    parser.add_argument("--questions", default="questions", choices=list(FILES))
     parser.add_argument("--only", type=int, help="the number of a single question")
     parser.add_argument(
         "--without", action="append", choices=["planner", "verifier"], default=[]
@@ -133,7 +154,9 @@ def main() -> int:
     for turn in range(1, args.times + 1):
         for question in questions:
             started = time.monotonic()
-            result = ask(expected["project"], question["question"], options)
+            result = ask_again_if_busy(
+                expected["project"], question["question"], options
+            )
             runs[question["id"]].append(result)
             failed += result["report"] is None
             checks = [check_ids(question, result), check_document(question, result)]

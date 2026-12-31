@@ -28,16 +28,19 @@ os.environ["JIRA_EMAIL"] = "me@example.com"
 os.environ["JIRA_API_TOKEN"] = "secret-jira"
 os.environ["JIRA_WRITE_TOKEN"] = "secret-writer"
 os.environ["GITHUB_TOKEN"] = "secret-github"
+os.environ["SLACK_BOT_TOKEN"] = "secret-slack"
 os.environ["GEMINI_API_KEY"] = "secret-gemini"
 os.environ["GEMINI_MODEL"] = "test-model"
 os.environ["LANGSMITH_TRACING"] = "false"
 os.environ["TIME_ZONE"] = "Asia/Kolkata"
+os.environ["DEMO_EMAIL"] = ""
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.actions import writer  # noqa: E402
+from app.auth.limits import login_limiter  # noqa: E402
 from app.auth.security import hash_password  # noqa: E402
 from app.config import settings as app_settings  # noqa: E402
 from app.connectors import http  # noqa: E402
@@ -76,6 +79,11 @@ def db():
         for table in reversed(Base.metadata.sorted_tables):
             session.execute(table.delete())
         session.commit()
+
+
+@pytest.fixture(autouse=True)
+def no_earlier_logins():
+    login_limiter.tries.clear()
 
 
 @pytest.fixture

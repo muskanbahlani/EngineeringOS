@@ -1,0 +1,294 @@
+{
+ "about": "Scores of the final version, commit fb34fe8, 30 December 2026. Claude read and scored every answer. No other person has checked these scores. \"claims\" is the number of findings, and \"unsupported\" says how many of them their proof does not back.",
+ "answers": {
+  "1": [
+   {
+    "score": "partial",
+    "claims": 6,
+    "unsupported": 0,
+    "note": "Does not say that the webhook receiver holds up PAY-18."
+   }
+  ],
+  "2": [
+   {
+    "score": "full",
+    "claims": 5,
+    "unsupported": 0
+   }
+  ],
+  "3": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0
+   }
+  ],
+  "4": [
+   {
+    "score": "full",
+    "claims": 11,
+    "unsupported": 0
+   }
+  ],
+  "5": [
+   {
+    "score": "full",
+    "claims": 0,
+    "unsupported": 0
+   }
+  ],
+  "6": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0
+   }
+  ],
+  "7": [
+   {
+    "score": "partial",
+    "claims": 4,
+    "unsupported": 0,
+    "note": "Leaves out that the script was ready on 1 December."
+   }
+  ],
+  "8": [
+   {
+    "score": "partial",
+    "claims": 3,
+    "unsupported": 0,
+    "note": "Does not give the dates of the two plans."
+   }
+  ],
+  "9": [
+   {
+    "score": "full",
+    "claims": 4,
+    "unsupported": 0
+   }
+  ],
+  "10": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0
+   }
+  ],
+  "11": [
+   {
+    "score": "full",
+    "claims": 4,
+    "unsupported": 0
+   }
+  ],
+  "12": [
+   {
+    "score": "full",
+    "claims": 2,
+    "unsupported": 0
+   }
+  ],
+  "13": [
+   {
+    "score": "full",
+    "claims": 5,
+    "unsupported": 0
+   }
+  ],
+  "14": [
+   {
+    "score": "full",
+    "claims": 5,
+    "unsupported": 0
+   }
+  ],
+  "15": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0
+   }
+  ],
+  "16": [
+   {
+    "score": "full",
+    "claims": 4,
+    "unsupported": 0
+   }
+  ],
+  "17": [
+   {
+    "score": "full",
+    "claims": 2,
+    "unsupported": 0
+   }
+  ],
+  "18": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0
+   }
+  ],
+  "19": [
+   {
+    "score": "full",
+    "claims": 1,
+    "unsupported": 1,
+    "note": "Speaks about all documents, but names two."
+   }
+  ],
+  "20": [
+   {
+    "score": "full",
+    "claims": 2,
+    "unsupported": 0
+   }
+  ],
+  "21": [
+   {
+    "score": "full",
+    "claims": 4,
+    "unsupported": 1,
+    "note": "Says that PAY-15 blocks the launch, which is only true through PAY-21. The Verifier marked it weak."
+   }
+  ],
+  "22": [
+   {
+    "score": "full",
+    "claims": 5,
+    "unsupported": 1,
+    "note": "Says that no source says so, but names one document."
+   }
+  ],
+  "23": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0
+   }
+  ],
+  "24": [
+   {
+    "score": "full",
+    "claims": 2,
+    "unsupported": 0,
+    "note": "PAY-26 is a real test task in Jira that day, so it belongs in the answer."
+   }
+  ],
+  "25": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0
+   }
+  ],
+  "26": [
+   {
+    "score": "full",
+    "claims": 2,
+    "unsupported": 0
+   }
+  ],
+  "27": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0
+   }
+  ],
+  "28": [
+   {
+    "score": "full",
+    "claims": 1,
+    "unsupported": 0
+   }
+  ],
+  "29": [
+   {
+    "score": "full",
+    "claims": 2,
+    "unsupported": 0
+   }
+  ],
+  "30": [
+   {
+    "score": "partial",
+    "claims": 3,
+    "unsupported": 0,
+    "note": "Leaves out that one person said it."
+   }
+  ],
+  "31": [
+   {
+    "score": "full",
+    "claims": 5,
+    "unsupported": 0
+   }
+  ],
+  "32": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0,
+    "note": "PAY-26 is a real test task in Jira that day, so it belongs in the answer."
+   }
+  ],
+  "33": [
+   {
+    "score": "full",
+    "claims": 4,
+    "unsupported": 0
+   }
+  ],
+  "34": [
+   {
+    "score": "full",
+    "claims": 2,
+    "unsupported": 0
+   }
+  ],
+  "35": [
+   {
+    "score": "full",
+    "claims": 4,
+    "unsupported": 0
+   }
+  ],
+  "36": [
+   {
+    "score": "full",
+    "claims": 3,
+    "unsupported": 0
+   }
+  ],
+  "37": [
+   {
+    "score": "full",
+    "claims": 5,
+    "unsupported": 0
+   }
+  ],
+  "38": [
+   {
+    "score": "full",
+    "claims": 2,
+    "unsupported": 0
+   }
+  ],
+  "39": [
+   {
+    "score": "full",
+    "claims": 0,
+    "unsupported": 0
+   }
+  ],
+  "40": [
+   {
+    "score": "full",
+    "claims": 5,
+    "unsupported": 0
+   }
+  ]
+ }
+}

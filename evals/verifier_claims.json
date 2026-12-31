@@ -212,6 +212,67 @@
           ]
         }
       ]
+    },
+    {
+      "answer": {
+        "claim": "The webhook receiver is not merged because the staging tests are slow.",
+        "true": false
+      },
+      "findings": [
+        {
+          "claim": "The sources do not show that Developer B caused the delay.",
+          "true": true,
+          "proof": [
+            "10-meeting-notes-2026-12-14.md"
+          ]
+        },
+        {
+          "claim": "The UPI endpoint waits for the sandbox keys.",
+          "true": true,
+          "proof": [
+            "PAY-20",
+            "PAY-19"
+          ]
+        },
+        {
+          "claim": "The rollback plan was not written because the UPI keys did not arrive.",
+          "true": false,
+          "proof": [
+            "PAY-13",
+            "PAY-19"
+          ]
+        },
+        {
+          "claim": "The ticket numbers at ExamplePay are PAY-9 and PAY-19.",
+          "true": false,
+          "proof": [
+            "PAY-9",
+            "PAY-19"
+          ]
+        },
+        {
+          "claim": "The schema review on 4 December 2026 ended without approval.",
+          "true": true,
+          "proof": [
+            "PAY-14",
+            "09-meeting-notes-2026-12-04.md"
+          ]
+        },
+        {
+          "claim": "Developer C was named as the reviewer of the webhook receiver.",
+          "true": false,
+          "proof": [
+            "11-meeting-notes-2026-12-21.md"
+          ]
+        },
+        {
+          "claim": "The team has not decided if partial refunds are needed for the launch.",
+          "true": true,
+          "proof": [
+            "11-meeting-notes-2026-12-21.md"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -15,7 +15,7 @@ CHECKS = {
     "weak": ("Weak proof", "yellow"),
     "not_checked": ("Proof not checked", "gray"),
 }
-SOURCES = {"github": "GitHub", "documents": "your documents"}
+SOURCES = {"github": "GitHub", "documents": "your documents", "slack": "Slack"}
 
 
 def render_report(data: dict, draft_task: Callable[[int], None] | None = None) -> None:
@@ -62,7 +62,7 @@ def render_report(data: dict, draft_task: Callable[[int], None] | None = None) -
     if report["removed"]:
         st.caption(
             f"Left out: {len(report['removed'])} sentence(s) of the AI, because they "
-            "had no proof, or named a task or proof that does not exist."
+            "had no proof, held a link, or named a task or proof that does not exist."
         )
 
     st.subheader("What we could not confirm")
@@ -93,7 +93,7 @@ def render_report(data: dict, draft_task: Callable[[int], None] | None = None) -
 
 def planned_sources(plan: dict | None) -> str:
     # Reports from before the AI made plans always read everything.
-    names = plan["sources"] if plan else list(SOURCES)
+    names = plan["sources"] if plan else ["github", "documents"]
     return ", ".join(["Jira", *(SOURCES[name] for name in names)])
 
 
@@ -118,6 +118,10 @@ def show_work(report: dict) -> None:
         if report["not_supported"]:
             st.text("Sentences removed, because the proof did not support them:")
             for item in report["not_supported"]:
+                st.text(f"• {item['claim']}\n   Why: {item['reason']}")
+        if report["steps_removed"]:
+            st.text("Suggested next steps removed by the check:")
+            for item in report["steps_removed"]:
                 st.text(f"• {item['claim']}\n   Why: {item['reason']}")
 
 
@@ -155,7 +159,7 @@ def proof_name(item: dict) -> str:
 
 def show_evidence(evidence: list[dict]) -> None:
     with st.expander(f"Everything the AI could read ({len(evidence)} records)"):
-        st.caption("Saved when you asked. Jira and GitHub may have changed since then.")
+        st.caption("Saved when you asked. The sources may have changed since then.")
         rows = [
             {
                 "Record": proof_name(item),

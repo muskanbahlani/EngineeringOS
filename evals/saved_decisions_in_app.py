@@ -1,77 +1,23 @@
-"""Runs inside the backend container. Start it with check_saved_decisions.py.
+"""Runs inside the backend container. Start it with check_saved_decisions.py, which
+puts temporary_project_in_app.py and the test data in front of this file.
 
 It makes a temporary user and a temporary project with the same Jira, GitHub and
 documents, uses the real web addresses of the app, and deletes both at the end. Your
 own projects, reports and decisions are never changed.
 """
 
+# ruff: noqa: F821 - the names from the files in front are not known here.
+
 import json
 import secrets
-import sys
 import time
 
 import httpx
-from app.auth.security import hash_password
-from app.db.models import Document, DocumentChunk, Project, ProjectMember, User
+from app.db.models import ProjectMember
 from app.db.session import SessionLocal
-from sqlalchemy import delete, select
+from sqlalchemy import select
 
-EMAIL = "phase-6-test@example.com"
-NAME = "Phase 6 test (temporary)"
 SECONDS_FOR_EACH_AI_CALL = 5
-
-
-def clean_up() -> None:
-    with SessionLocal() as db:
-        db.execute(delete(Project).where(Project.name == NAME))
-        db.execute(delete(User).where(User.email == EMAIL))
-        db.commit()
-
-
-def make_project(original_name: str, password: str) -> int:
-    with SessionLocal() as db:
-        original = db.scalars(
-            select(Project).where(Project.name == original_name).order_by(Project.id)
-        ).first()
-        if original is None:
-            sys.exit("There is no project with that name.")
-        user = User(email=EMAIL, password_hash=hash_password(password))
-        project = Project(
-            name=NAME,
-            jira_project_key=original.jira_project_key,
-            github_repo=original.github_repo,
-        )
-        db.add_all([user, project])
-        db.flush()
-        db.add(ProjectMember(project_id=project.id, user_id=user.id, role="lead"))
-        documents = db.scalars(
-            select(Document).where(Document.project_id == original.id)
-        ).all()
-        for old in documents:
-            new = Document(
-                project_id=project.id,
-                filename=old.filename,
-                file_hash=old.file_hash,
-                about=old.about,
-                status=old.status,
-            )
-            db.add(new)
-            db.flush()
-            for chunk in db.scalars(
-                select(DocumentChunk).where(DocumentChunk.document_id == old.id)
-            ).all():
-                db.add(
-                    DocumentChunk(
-                        document_id=new.id,
-                        project_id=project.id,
-                        page=chunk.page,
-                        text=chunk.text,
-                        embedding=chunk.embedding,
-                        embedding_model=chunk.embedding_model,
-                    )
-                )
-        db.commit()
-        return project.id
 
 
 def set_role(project_id: int, role: str) -> None:
@@ -182,4 +128,4 @@ def main(data: dict) -> None:
         print("The temporary user and project are deleted.")
 
 
-main(DATA)  # noqa: F821 - check_saved_decisions.py puts DATA in front of this file
+main(DATA)

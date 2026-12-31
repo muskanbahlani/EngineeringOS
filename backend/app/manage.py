@@ -7,6 +7,7 @@ python -m app.manage ask "PROJECT NAME" "QUESTION"   print an AI report, not sav
 python -m app.manage search "PROJECT NAME" "TEXT"    print the closest document parts
 python -m app.manage check-claims "PROJECT NAME" < FILE   let the Verifier judge claims
 python -m app.manage add-document "PROJECT NAME" FILE_NAME < FILE   add a document
+python -m app.manage connect-slack "PROJECT NAME" CHANNEL   let the AI read a channel
 """
 
 import argparse
@@ -21,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.auth.security import hash_password
 from app.config import settings
 from app.connectors.http import SourceError
+from app.connectors.slack import check_channel_id, fetch_threads
 from app.dashboard.service import build_dashboard
 from app.db.models import Document, Project, ProjectMember, User
 from app.db.session import SessionLocal
@@ -83,8 +85,22 @@ def create_demo(db: Session) -> dict[str, str]:
             db.add(project)
             db.flush()
             db.add(ProjectMember(project_id=project.id, user_id=user.id, role="lead"))
+    if settings.demo_email:
+        add_visitor(db, settings.demo_email, DEMO[0]["project"]["name"])
     db.commit()
     return passwords
+
+
+def add_visitor(db: Session, email: str, project_name: str) -> None:
+    """The account behind "Try the demo". Nobody knows its password."""
+    if email.strip().lower() in {item["email"] for item in DEMO}:
+        sys.exit("DEMO_EMAIL must be a new address, not one of the demo leads.")
+    user = set_password(db, email, secrets.token_urlsafe(32))
+    project_id = db.scalars(
+        select(Project.id).where(Project.name == project_name).order_by(Project.id)
+    ).first()
+    if db.get(ProjectMember, (project_id, user.id)) is None:
+        db.add(ProjectMember(project_id=project_id, user_id=user.id, role="viewer"))
 
 
 def add_file(db: Session, project: Project, filename: str, data: bytes) -> str:
@@ -102,6 +118,20 @@ def add_file(db: Session, project: Project, filename: str, data: bytes) -> str:
     if document.status == "failed":
         sys.exit(document.error)
     return "Added."
+
+
+def connect_slack(db: Session, project: Project, channel: str) -> str:
+    """Save the channel only if the app can really read it."""
+    # "Copy link" in Slack gives https://name.slack.com/archives/C0123456789
+    channel_id = channel.strip().rstrip("/").rpartition("/")[2]
+    try:
+        check_channel_id(channel_id)
+        threads, _ = fetch_threads(channel_id, settings)
+    except SourceError as error:
+        sys.exit(str(error))
+    project.slack_channel_id = channel_id
+    db.commit()
+    return f"Connected. The app can read {len(threads)} conversations in this channel."
 
 
 def main() -> None:
@@ -146,6 +176,13 @@ def main() -> None:
     )
     document_command.add_argument("project_name")
     document_command.add_argument("filename")
+    slack_command = commands.add_parser(
+        "connect-slack", help="let the AI read one Slack channel for a project"
+    )
+    slack_command.add_argument("project_name")
+    slack_command.add_argument(
+        "channel", help='its ID or its link, or "none" to disconnect it'
+    )
     args = parser.parse_args()
 
     with SessionLocal() as db:
@@ -162,6 +199,14 @@ def main() -> None:
                 sys.exit("There is no project with that name.")
             if args.command == "add-document":
                 print(add_file(db, project, args.filename, sys.stdin.buffer.read()))
+                return
+            if args.command == "connect-slack":
+                if args.channel == "none":
+                    project.slack_channel_id = None
+                    db.commit()
+                    print("Disconnected.")
+                    return
+                print(connect_slack(db, project, args.channel))
                 return
             if args.command == "check-claims":
                 chosen = settings.model_copy(

@@ -490,7 +490,8 @@ def test_the_ai_gets_every_line_of_stuck_work(ask, outside):
     # The line that holds up the most tasks comes first.
     assert next(iter(lines)) == "PAY-13"
     held_up = lines["PAY-13"]["holds_up"]
-    assert "PAY-12 Database migration" in held_up
+    assert held_up[1] == "PAY-12 Database migration"
+    assert held_up[0].startswith("PAY-14 ")  # the nearest one comes first
     assert {"PAY-14", "PAY-15", "PAY-16"} <= {task.split()[0] for task in held_up}
     assert lines["PAY-17"]["pull_requests"] == [
         {
