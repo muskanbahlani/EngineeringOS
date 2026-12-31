@@ -21,10 +21,17 @@ PAGES = {
     "actions": "Jira drafts",
 }
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")
+HAS_DEMO = bool(os.environ.get("DEMO_EMAIL"))
 
 
-def call_backend(method: str, path: str, timeout: int = 10, **kwargs) -> httpx.Response:
-    headers = {}
+def call_backend(
+    method: str,
+    path: str,
+    timeout: int = 10,
+    headers: dict[str, str] | None = None,
+    **kwargs,
+) -> httpx.Response:
+    headers = dict(headers or {})
     if "token" in st.session_state:
         headers["Authorization"] = f"Bearer {st.session_state.token}"
     try:
@@ -44,23 +51,57 @@ def log_out() -> None:
     st.session_state.clear()
 
 
+def visitor_headers() -> dict[str, str]:
+    """Tell the backend who is logging in, so that it can stop password guessing.
+
+    Online, Caddy writes the visitor's address in this header. Without Caddy, on your
+    own computer, it is not there.
+    """
+    address = st.context.headers.get("X-Forwarded-For", "").split(",")[-1].strip()
+    return {"X-Visitor-Address": address} if address else {}
+
+
+def show_demo() -> None:
+    with st.container(border=True):
+        st.write("Just looking? The demo shows a made-up project that is late.")
+        st.caption(
+            "You can look around and ask the AI. Everyone who tries the demo sees all "
+            "questions, so do not type anything private."
+        )
+        if st.button("Try the demo", type="primary"):
+            response = call_backend("POST", "/auth/demo")
+            if response.status_code == 200:
+                st.session_state.token = response.json()["access_token"]
+                st.session_state.email = "Demo visitor"
+                st.rerun()
+            st.error("The demo is not available right now.")
+
+
 def show_login() -> None:
     st.title("EngineeringOS")
     if st.session_state.pop("login_expired", False):
         st.info("Your login has ended. Please log in again.")
+    if HAS_DEMO:
+        show_demo()
     with st.form("login"):
         email = st.text_input("Email")
         password = st.text_input("Password", type="password")
         submitted = st.form_submit_button("Log in")
     if submitted:
         response = call_backend(
-            "POST", "/auth/login", data={"username": email, "password": password}
+            "POST",
+            "/auth/login",
+            data={"username": email, "password": password},
+            headers=visitor_headers(),
         )
         if response.status_code == 200:
             st.session_state.token = response.json()["access_token"]
             st.session_state.email = email.strip().lower()
             st.rerun()
-        st.error("Wrong email or password.")
+        if response.status_code == 429:
+            st.error(response.json()["detail"])
+        else:
+            st.error("Wrong email or password.")
 
 
 def get_with_login(path: str, **kwargs) -> httpx.Response:

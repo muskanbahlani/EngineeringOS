@@ -1,0 +1,30 @@
+# Caddy is the front door. It gets a free HTTPS certificate for the address and renews
+# it by itself. It also tells the app the internet address of each visitor.
+{
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode
+	request_body {
+		max_size 12MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# For a free uptime checker. It says "ok" only if the database answers too.
+	# No other address of the backend can be reached from outside.
+	handle /health {
+		reverse_proxy backend:8000
+	}
+	handle {
+		reverse_proxy frontend:8501
+	}
+}

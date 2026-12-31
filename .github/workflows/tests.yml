@@ -35,6 +35,21 @@ jobs:
           python evals/check_retrieval.py
       - name: Ask the MCP server, the way another AI app does
         run: pytest evals/check_mcp.py
+      - name: Start the online version, then make a backup and restore it
+        env: # used only here, for a few minutes
+          COMPOSE_PROJECT_NAME: online
+          COMPOSE_FILE: docker-compose.yml:deploy/online.yml
+          SITE_ADDRESS: localhost
+          SECRET_KEY: a-key-used-only-by-the-automatic-tests
+          POSTGRES_PASSWORD: only-for-the-automatic-tests
+        run: |
+          shellcheck deploy/*.sh
+          docker compose up --build --detach --wait --wait-timeout 180
+          curl --fail --insecure --retry 5 --retry-all-errors https://localhost/health
+          docker compose exec -T backend python -m app.manage demo > /dev/null
+          copy="$(docker compose exec -T backup bash /backup.sh now)"
+          deploy/restore.sh "$copy" --yes
+          docker compose exec -T backup bash /backup.sh test
       - name: Show logs if something failed
         if: failure()
         run: docker compose logs

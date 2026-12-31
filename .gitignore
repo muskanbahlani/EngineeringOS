@@ -12,3 +12,6 @@ venv/
 
 # Raw answers from evals/run_questions.py
 evals/results/latest*
+
+# Copies of the database
+backups/
